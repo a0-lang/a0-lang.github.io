@@ -8,8 +8,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
-    /* Utilitarian · engineering/developer tools · answer-first split hero · benchmarks → layers → milestones → publishing · Space Grotesk / Inter / JetBrains Mono · crisp white + deep cobalt (#0F4C81) · radius 0 · 68.5x emphasis numeral · dual horizontal bar SVG charts */
-
     :root {
       --paper: #FFFFFF;
       --ink: #0B1220;
@@ -86,7 +84,7 @@
 
     .hero-num {
       font-family: 'Space Grotesk', system-ui, sans-serif;
-      font-size: clamp(56px, 6.2vw, 72px);
+      font-size: clamp(50px, 5.8vw, 68px);
       font-weight: 700;
       line-height: 0.95;
       letter-spacing: -0.03em;
@@ -266,14 +264,11 @@
       section, .sec, .sec-s { margin-top: 32px !important; }
       table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
       thead { display: table-header-group; }
-      tfoot { display: table-row-group; }
       th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
       img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
       pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
-      tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child) { break-inside: avoid; }
-      h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
-      p { orphans: 3; widows: 3; }
-      main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+      tr, li, img, svg, figure, blockquote, pre { break-inside: avoid; }
+      h1, h2, h3 { break-after: avoid; }
     }
   </style>
 </head>
@@ -284,81 +279,89 @@
       <div class="col-8">
         <h1>A0 (.a0): a language built for AIs to write at hardware speed</h1>
         <p class="deck">
-          Classic languages were made for human eyes and hands. A0 flips the model: an <strong>ASCII micro</strong> syntax that minimizes bytes and tokens, structured JSON errors for self-correction, and native compiled speed with automatic human auditing.
+          Classic languages were made for human eyes and hands. A0 v1.3 flips the model: a 100% English <strong>ASCII micro</strong> syntax that minimizes bytes and tokens, structured JSON errors for self-correction, CSV/TXT file I/O, and native OpenMP speed with automatic human auditing.
         </p>
       </div>
       <div class="hero-metric col-4">
-        <p class="hero-num">68.5×</p>
-        <p class="hero-num-sub">faster than Python on the 10-million-record sales benchmark (578.8 ms vs 8.4 ms across 4 cores).</p>
+        <p class="hero-num">5.053 ms</p>
+        <p class="hero-num-sub">10M <code>float64</code> records across 2 threads — tying C OpenMP, 6.2× faster than NumPy, 6.7× faster than Node.js, and 38.2× faster than Python.</p>
       </div>
     </header>
 
     <section class="sec-first col-12">
       <div class="grid">
         <div class="strip-item col-4">
-          <p class="strip-val">2 bytes</p>
-          <h3>Minimal name and extension</h3>
-          <p><code>A0</code> and <code>.a0</code> take 2 bytes in ASCII. <strong>A</strong> stands for AI and abstraction; <strong>0</strong> stands for zero overhead, close to the silicon.</p>
+          <p class="strip-val">22 bytes</p>
+          <h3>Minimal syntax and identity</h3>
+          <p><code>A0</code> and <code>.a0</code> take 2 bytes each in ASCII. The fused parallel filter-map-sum expression takes <strong>22 bytes</strong> — 7.6× smaller than C OpenMP.</p>
         </div>
         <div class="strip-item col-4">
           <p class="strip-val">2 layers</p>
           <h3>Lean by engineering choice</h3>
-          <p>The Unicode visual layer was dropped after measuring 3 bytes per symbol. Only <strong>ASCII micro</strong> (canonical code) and <strong>Human Audit</strong> remain.</p>
+          <p>The Unicode visual layer was dropped after measuring 3 bytes per glyph. Only <strong>ASCII micro</strong> (canonical code) and <strong>Human Audit</strong> (with <code>--audit</code> safe mode) remain.</p>
         </div>
         <div class="strip-item col-4">
-          <p class="strip-val">8.447 ms</p>
-          <h3>Native code from day one</h3>
-          <p>The Python compiler translates <code>.a0</code> into tuned C (<code>-O3</code>, branchless, OpenMP parallel) and emits a native executable directly on Windows.</p>
+          <p class="strip-val">v1.3.0</p>
+          <h3>Full data loop</h3>
+          <p>Reads real <code>.csv</code>/<code>.txt</code> files with <code>v=file("...")</code>, runs fused OpenMP reductions (<code>sum</code>, <code>avg</code>, <code>max</code>, <code>min</code>, <code>cnt</code>), and writes results via <code>-&gt;file("...")</code>.</p>
         </div>
       </div>
     </section>
 
     <section class="sec col-12">
-      <h2>Measured execution speed</h2>
+      <h2>Cross-language benchmark (10M records)</h2>
       <p class="measure">
-        Both Python and A0 ran the exact same workload: allocate 10 million sales values (80 MB in RAM), keep values above 100, multiply by 1.1, and sum everything. Every run returned the exact same total: <code>827750000.00</code>.
+        Every language ran the exact same workload: 10 million <code>float64</code> values (<code>v = (i % 200) + 1</code>, 80 MB in RAM), filter <code>&gt; 100</code>, multiply by <code>1.1</code>, and sum everything. Every run returned the exact same total: <code>827750000.00</code>.
       </p>
 
       <figure>
-        <p class="fig-title">A0 v0.6 cuts runtime from 578.8 ms to 8.4 ms across 4 CPU cores</p>
-        <svg class="chart" viewBox="0 0 700 280" role="img" aria-label="Horizontal bar chart comparing runtime in milliseconds across Python and A0 v0.4, v0.5, and v0.6.">
-          <line x1="210" y1="20" x2="210" y2="230" stroke="#CBD5E1" stroke-width="1" />
-          <line x1="340" y1="20" x2="340" y2="230" stroke="#E2E8F0" stroke-width="1" />
-          <line x1="470" y1="20" x2="470" y2="230" stroke="#E2E8F0" stroke-width="1" />
-          <line x1="600" y1="20" x2="600" y2="230" stroke="#E2E8F0" stroke-width="1" />
+        <p class="fig-title">A0 v1.3 ties C OpenMP and beats NumPy by 6.2× on 2 CPU cores</p>
+        <svg class="chart" viewBox="0 0 700 320" role="img" aria-label="Horizontal bar chart comparing median runtime in milliseconds across Python 3, Node.js, NumPy, C OpenMP, and A0 v1.3.">
+          <line x1="210" y1="20" x2="210" y2="275" stroke="#CBD5E1" stroke-width="1" />
+          <line x1="305" y1="20" x2="305" y2="275" stroke="#E2E8F0" stroke-width="1" />
+          <line x1="400" y1="20" x2="400" y2="275" stroke="#E2E8F0" stroke-width="1" />
+          <line x1="495" y1="20" x2="495" y2="275" stroke="#E2E8F0" stroke-width="1" />
+          <line x1="590" y1="20" x2="590" y2="275" stroke="#E2E8F0" stroke-width="1" />
 
-          <text x="210" y="252" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">0</text>
-          <text x="340" y="252" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">200</text>
-          <text x="470" y="252" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">400</text>
-          <text x="600" y="252" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">600 ms</text>
+          <text x="210" y="298" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">0</text>
+          <text x="305" y="298" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">50</text>
+          <text x="400" y="298" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">100</text>
+          <text x="495" y="298" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">150</text>
+          <text x="590" y="298" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">200 ms</text>
 
           <g class="bar-row">
-            <title>Python (v0.6 baseline): 578.799 ms</title>
-            <text x="198" y="55" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">Python (baseline)</text>
-            <rect x="210" y="34" width="376" height="32" fill="#94A3B8" />
-            <text x="596" y="55" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="600" fill="#1E293B">578.8 ms</text>
+            <title>Python 3 (generator): 193.163 ms</title>
+            <text x="198" y="51" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">Python 3 (generator)</text>
+            <rect x="210" y="31" width="367" height="28" fill="#94A3B8" />
+            <text x="587" y="51" font-family="JetBrains Mono, monospace" font-size="13" fill="#1E293B">193.2 ms</text>
           </g>
           <g class="bar-row">
-            <title>A0 v0.4 (1 core): 12.642 ms — 43.6x faster</title>
-            <text x="198" y="108" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">A0 v0.4 (1 core)</text>
-            <rect x="210" y="87" width="8.5" height="32" fill="#0F4C81" />
-            <text x="228" y="108" font-family="JetBrains Mono, monospace" font-size="13.5" fill="#0A3760">12.6 ms (43.6×)</text>
+            <title>Node.js (V8, 1 thread): 33.653 ms — 5.7x faster</title>
+            <text x="198" y="101" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">Node.js (V8, 1 thread)</text>
+            <rect x="210" y="81" width="64" height="28" fill="#64748B" />
+            <text x="284" y="101" font-family="JetBrains Mono, monospace" font-size="13" fill="#1E293B">33.7 ms (5.7×)</text>
           </g>
           <g class="bar-row">
-            <title>A0 v0.5 (4 cores, branchless): 10.077 ms — 51.9x faster</title>
-            <text x="198" y="161" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">A0 v0.5 (4 cores)</text>
-            <rect x="210" y="140" width="7" height="32" fill="#0F4C81" />
-            <text x="227" y="161" font-family="JetBrains Mono, monospace" font-size="13.5" fill="#0A3760">10.1 ms (51.9×)</text>
+            <title>NumPy 2.1.3 (C-ext): 31.286 ms — 6.2x faster</title>
+            <text x="198" y="151" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">NumPy 2.1.3 (C-ext)</text>
+            <rect x="210" y="131" width="59.4" height="28" fill="#64748B" />
+            <text x="279" y="151" font-family="JetBrains Mono, monospace" font-size="13" fill="#1E293B">31.3 ms (6.2×)</text>
           </g>
           <g class="bar-row">
-            <title>A0 v0.6 (ASCII micro, 4 cores): 8.447 ms — 68.5x faster</title>
-            <text x="198" y="214" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#0B1220" text-anchor="end">A0 v0.6 (4 cores)</text>
-            <rect x="210" y="193" width="6" height="32" fill="#0F766E" />
-            <text x="226" y="214" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="600" fill="#0D5C56">8.4 ms (68.5×)</text>
+            <title>C OpenMP (2 threads): 5.128 ms — 37.7x faster</title>
+            <text x="198" y="201" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">C OpenMP (2 threads)</text>
+            <rect x="210" y="181" width="9.7" height="28" fill="#0F4C81" />
+            <text x="229" y="201" font-family="JetBrains Mono, monospace" font-size="13" fill="#0A3760">5.1 ms (37.7×)</text>
+          </g>
+          <g class="bar-row">
+            <title>A0 v1.3 (2 threads): 5.053 ms — 38.2x faster</title>
+            <text x="198" y="251" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#0B1220" text-anchor="end">A0 v1.3 (2 threads)</text>
+            <rect x="210" y="231" width="9.6" height="28" fill="#0F766E" />
+            <text x="229" y="251" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#0D5C56">5.05 ms (38.2×)</text>
           </g>
         </svg>
         <figcaption>
-          Runtime in milliseconds (lower is better), compiled with GCC <code>-O3 -march=native -fopenmp</code> on Windows. Scaling from 1 to 4 cores leveled off near 8.4 ms due to physical RAM bandwidth limits.
+          Median of 3 runs (lower is better), Linux 2-core environment. NumPy allocates intermediate arrays across multiple passes in RAM; A0 fuses filter, multiply, and sum into one parallel OpenMP pass.
         </figcaption>
       </figure>
     </section>
@@ -420,7 +423,7 @@
           </g>
         </svg>
         <figcaption>
-          Exact UTF-8 byte count of the filter + multiply + sum expression (lower is better). The full <code>demo8.a0</code> program (function, 10M array, parallel pipeline, calls, and loop) is 122 bytes.
+          Exact UTF-8 byte count of the filter + multiply + sum expression (lower is better). Whitespace is optional: minified (117 B) and indented (155–159 B) <code>demo13.a0</code> compile to the exact same native binary.
         </figcaption>
       </figure>
     </section>
@@ -428,88 +431,99 @@
     <section class="sec col-12">
       <h2>The two official layers</h2>
       <p class="measure">
-        Every <code>.a0</code> file uses dense <strong>ASCII micro</strong> syntax. Whenever a human reviews AI-written code, the compiler generates a step-by-step audit. Any mistake returns structured JSON so the AI can fix itself immediately.
+        Every <code>.a0</code> file uses dense <strong>ASCII micro</strong> syntax. Run with <code>--audit</code> to inspect the auto-generated step-by-step summary without compiling or executing anything. Mistakes return structured JSON so an AI can self-correct immediately.
       </p>
 
       <div class="grid code-split">
         <div class="col-6">
-          <h3>Layer 1 — <code>demo8.a0</code> (122 bytes)</h3>
-          <pre>$taxa(x,p){~x*p} ^{"A0 v0.8"->titulo v=seq(10000000) t=v|>(>100)*>(*1.1)+ r=taxa(t,0.15) t->tela r->tela @(3){"OK"->tela}}</pre>
+          <h3>Layer 1 — <code>demo13.a0</code> (117 bytes)</h3>
+          <pre>^{"A0 v1.3"->hdr v=file("sales.csv") s=v|>(>100)*>(*1.1)+ c=v|>(>100)*>(*1.1)cnt s->out c->out s->file("result.txt")}</pre>
         </div>
         <div class="col-6">
           <h3>Layer 2 — Human Audit (automatic)</h3>
-          <pre class="audit">[FUNCTION `taxa(x, p)`]
-  1. Return `x * p`
-[BLOCK 1 — HIGH MODE]
-  1. Send text to title: "A0 v0.8"
-  2. Allocate contiguous array `v` (10,000,000)
-  3. Parallel pipeline into `t`: filter (>100), *1.1, sum
-  4. Call `taxa(t, 0.15)` -> `r`
-  5. Print `t` and `r`
-  6. Repeat 3 times: print "OK"</pre>
+          <pre class="audit">[BLOCK 1 — HIGH MODE]
+  1. Send text to hdr: "A0 v1.3"
+  2. Load contiguous array `v` from file `sales.csv`
+  3. Parallel pipeline -> `s`: `v` filter (> 100), *1.1, sum
+  4. Parallel pipeline -> `c`: `v` filter (> 100), *1.1, cnt
+  5. Print `s`
+  6. Print `c`
+  7. Write `s` to file `result.txt`</pre>
         </div>
       </div>
 
       <div class="code-split">
         <h3>Structured JSON errors for AI self-correction</h3>
         <pre>{
-  "erro": "A0_E103",
-  "linha": 2,
-  "coluna": 36,
-  "motivo": "Destino 'outra' desconhecido.",
-  "como_corrigir": "Use um destino válido: tela, titulo ou erro."
+  "error": "A0_E203",
+  "line": 1,
+  "col": 19,
+  "reason": "Functions ($name) must be declared outside ^{ } or v{ } blocks.",
+  "fix": "Move $name(...){ ~... } above ^{ ... }."
 }</pre>
       </div>
     </section>
 
     <section class="sec col-12">
-      <h2>Prototype timeline</h2>
+      <h2>Release timeline (v0.4–v1.3)</h2>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>Version</th>
               <th>Milestone</th>
-              <th class="num">A0 Time</th>
-              <th class="num">vs Python</th>
+              <th class="num">Best Time</th>
+              <th class="num">Platform</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td class="num">v0.3</td>
-              <td>Lexer and parser with line/column tracking, JSON errors, Human Audit, and first native <code>saida.exe</code> via GCC <code>-O3</code>.</td>
-              <td class="num">—</td>
-              <td class="num">—</td>
-            </tr>
-            <tr>
               <td class="num">v0.4</td>
               <td>Contiguous 10M-element arrays and loop fusion (single memory pass, 1 core).</td>
               <td class="num">12.642 ms</td>
-              <td class="num">43.6×</td>
+              <td class="num">Windows (43.6×)</td>
             </tr>
             <tr>
               <td class="num">v0.5</td>
-              <td>Windows UTF-8 output fix, branchless math, and OpenMP parallelism (4 cores).</td>
+              <td>Windows UTF-8 output fix, branchless math, and OpenMP parallelism.</td>
               <td class="num">10.077 ms</td>
-              <td class="num">51.9×</td>
+              <td class="num">Windows (51.9×)</td>
             </tr>
             <tr>
               <td class="num">v0.6</td>
               <td><strong>ASCII micro</strong> syntax (65 B full file) and internal loop variable fix (<code>_v</code>).</td>
               <td class="num">8.447 ms</td>
-              <td class="num">68.5×</td>
+              <td class="num">Windows (68.5×)</td>
             </tr>
             <tr>
-              <td class="num">v0.7</td>
-              <td>Conditionals (<code>?</code> / <code>:</code>), numeric variables, and arithmetic expressions (143 B full file).</td>
-              <td class="num">7.173 ms</td>
-              <td class="num">—</td>
+              <td class="num">v0.9</td>
+              <td>English outputs (<code>out</code>, <code>hdr</code>, <code>err</code>) and guarded low mode <code>v{ mem(v) raw("...") }</code>.</td>
+              <td class="num">10.506 ms</td>
+              <td class="num">Windows</td>
             </tr>
             <tr>
-              <td class="num">v0.8</td>
-              <td>Reusable functions (<code>$fn(a,b){~expr}</code>) and repeat loops (<code>@(N){...}</code>) in 122 B.</td>
-              <td class="num">9.590 ms</td>
+              <td class="num">v1.0</td>
+              <td>100% English syntax (legacy aliases removed). First public GitHub Release.</td>
               <td class="num">—</td>
+              <td class="num">Release</td>
+            </tr>
+            <tr>
+              <td class="num">v1.1</td>
+              <td>Disk output (<code>-&gt;file("...")</code>) and safe <code>--audit</code> mode; outputs renamed to <code>output.c</code> / <code>output.exe</code>.</td>
+              <td class="num">7.518 ms</td>
+              <td class="num">Windows</td>
+            </tr>
+            <tr>
+              <td class="num">v1.2</td>
+              <td>Parallel OpenMP reductions (<code>avg</code>, <code>max</code>, <code>min</code>, <code>cnt</code>) and multi-pipeline timer fix.</td>
+              <td class="num">5.885 ms</td>
+              <td class="num">Windows (4c)</td>
+            </tr>
+            <tr>
+              <td class="num">v1.3</td>
+              <td>CSV/TXT file input (<code>v=file("...")</code>), <code>A0_E203</code> guard error, and cross-language benchmark.</td>
+              <td class="num">5.053 ms</td>
+              <td class="num">Linux (2c)</td>
             </tr>
           </tbody>
         </table>
@@ -517,7 +531,7 @@
     </section>
 
     <footer class="footer-note col-12">
-      A0 (.a0) — Showcase page generated from real prototype measurements v0.3–v0.8 (December 2026). Runtime comparisons were measured on the same Windows machine; byte counts were measured in UTF-8.
+      A0 (.a0) — Open-source experimental programming language (v1.3.0, December 2026). Benchmarks reflect measured runs on Windows (4 cores) and Linux (2 cores); byte counts measured in UTF-8.
     </footer>
 
   </main>
