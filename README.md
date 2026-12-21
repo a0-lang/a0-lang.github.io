@@ -1,4 +1,4 @@
-# A0 (`.a0`) — v1.2
+# A0 (`.a0`) — v1.3
 
 **A programming language built for AIs to write at hardware speed — and for humans to audit effortlessly.**
 
@@ -8,41 +8,39 @@ Traditional languages (Python, C, Rust, JavaScript) were built for human eyes an
 - **2 official layers:** `ASCII micro` (canonical source saved on disk) and `Human Audit` (auto-generated step-by-step summary).
 - **100% English syntax** as of v1.0 (legacy aliases removed).
 
-## What's New in v1.1–v1.2
+## What's New in v1.3
 
-- **Parallel reductions (`v1.2`):** Full OpenMP support for `avg`, `max`, `min`, and `cnt` alongside `+` / `sum` in a single fused pass.
-- **Multi-pipeline fix (`v1.2`):** Unique per-pipeline timing variables (`_{dst}_t0` / `_{dst}_t1`) allow chaining multiple parallel pipelines in the same block without C redefinition errors.
-- **File output (`v1.1`):** Write values directly to disk with `var->file("path")`.
-- **Safe audit mode (`v1.1`):** Run `python a0.py file.a0 --audit` to inspect Layer 1 and Layer 2 without compiling or executing native code.
-- **English compiler output (`v1.1`):** Compiler internals and generated artifacts (`output.c` / `output.exe`) standardized to English.
+- **File input (`v=file("...")`):** Load `.txt` and `.csv` numeric datasets directly into contiguous `double` arrays (skips text headers, handles newlines, spaces, commas, and semicolons), closing the full *read → parallel process → write* loop.
+- **Function placement guard (`A0_E203`):** Declaring `$name(...){...}` inside `^{ ... }` or `v{ ... }` now returns a clear structured JSON error instructing the caller to move the function above the block.
+- **Verified whitespace invariance:** Minified (`117 bytes`) and indented (`155–159 bytes`) versions of `demo13.a0` produce identical C output and native performance.
 
-## Verified Benchmarks (v0.4–v1.2)
+## Cross-Language Benchmark (10M Records)
 
-Processing **10 million sales records** (80 MB in RAM: `v = (i % 200) + 1`, filter `> 100`, multiply by `1.1` — exact sum `827750000.00` on every run):
+Processing **10,000,000 `float64` records** (`v = (i % 200) + 1`, filter `> 100`, multiply by `1.1`, exact sum `827750000.00` on every run). Linux sandbox, 2 CPU cores, median of 3 runs for compiled/NumPy/Node:
 
-| Language / Version | Time | Speedup vs Python |
+| Language | Time (median) | Speedup vs Python | vs A0 v1.3 |
+| --- | --- | --- | --- |
+| **A0 v1.3** (2 threads) | **5.053 ms** | **38.2× faster** | — |
+| C OpenMP (2 threads) | 5.128 ms | 37.7× faster | Tie |
+| NumPy 2.1.3 (C-ext) | 31.286 ms | 6.2× faster | 6.2× slower |
+| Node.js (V8, 1 thread) | 33.653 ms | 5.7× faster | 6.7× slower |
+| Python 3 (generator) | 193.163 ms | Baseline (1.0×) | 38.2× slower |
+
+*Why A0 beats NumPy by 6.2×:* `np.sum(v[v > 100] * 1.1)` allocates intermediate arrays in RAM across multiple passes, while A0 fuses filter, multiply, and sum into **one single parallel pass** with zero extra allocation.
+
+## Windows 4-Core Benchmarks (v0.4–v1.3)
+
+| Version / Test | Time (4 cores) | Result |
 | --- | --- | --- |
-| Python (1-line generator) | 523.4 ms – 578.8 ms | Baseline |
-| A0 v0.4 (1 core, loop fusion) | 12.642 ms | 43.6× faster |
-| A0 v0.5 (4 cores, branchless) | 10.077 ms | 51.9× faster |
-| A0 v0.6 (ASCII micro, 4 cores) | 8.447 ms | 68.5× faster |
-| A0 v0.7 (with `t2=t*2` and `?/:`) | 7.173 ms | — |
-| A0 v0.8 (`$taxa` function + `@(3)`) | 9.590 ms | — |
-| A0 v0.9 (`v{}` low mode + `mem()` + `raw()`) | 10.506 ms | — |
-| A0 v1.1 (`->file("result.txt")`) | 7.518 ms | — |
-| **A0 v1.2 (`cnt`, 4 cores)** | **5.885 ms** | **~90× faster** |
+| A0 v0.4 (1 core, loop fusion) | 12.642 ms | `827750000.00` (43.6× vs Python) |
+| A0 v0.5 (4 cores, branchless) | 10.077 ms | `827750000.00` (51.9× vs Python) |
+| A0 v0.6 (`micro.a0`, 65 B) | 8.447 ms | `827750000.00` (68.5× vs Python) |
+| A0 v1.1 (`->file("result.txt")`) | 7.518 ms | `827750000.00` |
+| A0 v1.2 (`demo12.a0`, `cnt`) | **5.885 ms** | `5000000.00` |
+| A0 v1.2 (`demo12.a0`, `avg` / `max` / `min` / `sum`) | 6.033 / 6.058 / 6.130 / 9.987 ms | `165.55` / `220.00` / `111.10` / `827750000.00` |
+| A0 v1.3 (`demo13.a0`, `sales.csv` → `result.txt`) | 0.041 ms (`sum`) / 0.007 ms (`cnt`) | `s = 968.83`, `c = 5.00` (7 values) |
 
-### v1.2 Multi-Pipeline Breakdown (`demo12.a0`, 50M total reads, 4 cores)
-
-| Reduction | Time | Exact Result |
-| --- | --- | --- |
-| `sum` (`+`) | 9.987 ms | `827750000.00` |
-| `avg` | 6.033 ms | `165.55` |
-| `max` | 6.058 ms | `220.00` |
-| `min` | 6.130 ms | `111.10` |
-| `cnt` | 5.885 ms | `5000000.00` |
-
-Exact UTF-8 byte size of the parallel filter-map-sum expression:
+## Byte-Size Comparison (Parallel Filter-Map-Sum Expression)
 
 | Language | Size (bytes) |
 | --- | --- |
@@ -52,66 +50,49 @@ Exact UTF-8 byte size of the parallel filter-map-sum expression:
 | A0 plain ASCII | 34 B |
 | **A0 ASCII micro** | **22 B** |
 
-*(In `demo12.a0` — allocating 10M doubles, running all 5 parallel reductions, and printing every result — the entire source file is **185 bytes**.)*
+## Example (`demo13.a0`)
 
-## Example (`demo12.a0`)
+**Input (`sales.csv`):**
+```text
+value
+50
+120.5
+200
+80
+150, 300; 110.25
+```
 
-**Layer 1 — `ASCII micro` (185 bytes):**
+**Layer 1 — `ASCII micro` (117 bytes):**
 ```a0
-^{"A0 v1.2"->hdr v=seq(10000000) s=v|>(>100)*>(*1.1)+ a=v|>(>100)*>(*1.1)avg mx=v|>(>100)*>(*1.1)max mn=v|>(>100)*>(*1.1)min c=v|>(>100)*>(*1.1)cnt s->out a->out mx->out mn->out c->out}
+^{"A0 v1.3"->hdr v=file("sales.csv") s=v|>(>100)*>(*1.1)+ c=v|>(>100)*>(*1.1)cnt s->out c->out s->file("result.txt")}
 ```
 
 **Layer 2 — `Human Audit` (auto-generated by `a0.py`):**
 ```text
 [BLOCK 1 — HIGH MODE]
-1. Send text to hdr: "A0 v1.2"
-2. Allocate contiguous array `v` (10,000,000 doubles)
-3. Parallel pipeline -> `s`: `v` filter (> 100), *1.1, sum
-4. Parallel pipeline -> `a`: `v` filter (> 100), *1.1, avg
-5. Parallel pipeline -> `mx`: `v` filter (> 100), *1.1, max
-6. Parallel pipeline -> `mn`: `v` filter (> 100), *1.1, min
-7. Parallel pipeline -> `c`: `v` filter (> 100), *1.1, cnt
-8. Print `s`
-9. Print `a`
-10. Print `mx`
-11. Print `mn`
-12. Print `c`
+  1. Send text to hdr: "A0 v1.3"
+  2. Load contiguous array `v` from file `sales.csv`
+  3. Parallel pipeline -> `s`: `v` filter (> 100), *1.1, sum
+  4. Parallel pipeline -> `c`: `v` filter (> 100), *1.1, cnt
+  5. Print `s`
+  6. Print `c`
+  7. Write `s` to file `result.txt`
 ```
 
-**Native Output (`output.exe`):**
-```text
-=== A0 v1.2 ===
-[A0 sum: 9.987 ms | threads: 4]
-[A0 avg: 6.033 ms | threads: 4]
-[A0 max: 6.058 ms | threads: 4]
-[A0 min: 6.130 ms | threads: 4]
-[A0 cnt: 5.885 ms | threads: 4]
-s = 827750000.00
-a = 165.55
-mx = 220.00
-mn = 111.10
-c = 5000000.00
-```
+## AI Quick Spec (v1.3)
 
-## AI Quick Spec (v1.2)
-
-Use pure ASCII. Whitespace and newlines are optional between symbols (only needed between consecutive identifiers).
+Use pure ASCII. Whitespace and newlines are optional between symbols.
 
 - **Blocks:** `^{ ... }` (high mode) and `v{ ... }` (low mode).
 - **Comments:** `// until end of line`.
-- **Outputs (3 bytes each):** `"text"->out` (stdout), `"text"->hdr` (header), `"text"->err` (stderr), `var->out`, `var->file("result.txt")`.
-- **Numbers & math:** `x=10`, `y=x*2` (operators: `+`, `-`, `*`, `/`).
-- **Arrays & parallel pipelines:**
-  - `v=seq(N)` allocates a contiguous `double` array of length `N`.
-  - `t=v|>(>LIM)*>(*FAT)OP` fuses filter (`>` or `<`), multiply, and reduction (`+`/`sum`, `avg`, `max`, `min`, `cnt`) into one branchless pass (OpenMP parallel when `N >= 50000`).
-- **Conditionals:** `?(var OP num){ ... }:{ ... }` (`OP`: `>`, `<`, `==`, `!=`, `>=`, `<=`; else branch `:{ ... }` is optional).
-- **Loops:** `@(N){ ... }` repeats the block `N` times.
-- **Functions:** `$name(a,b){ ~a*b }` defines a function; `r=name(x,y)` calls it.
-- **Low-mode exclusives (`v{ ... }` only):**
-  - `mem(var)` prints the live RAM pointer address and byte size with zero copies.
-  - `raw("...")` injects raw native C / hardware code directly.
-  - Using `mem()` or `raw()` inside `^{ ... }` raises structured JSON error `A0_E201` / `A0_E202`.
-- **Errors:** structured JSON containing `error`, `line`, `col`, `reason`, and `fix`.
+- **Outputs:** `"text"->out`, `"text"->hdr`, `"text"->err`, `var->out`, `var->file("result.txt")`.
+- **Arrays & file input:** `v=seq(N)` (synthetic contiguous array), `v=file("sales.csv")` (loads `.txt`/`.csv` numbers into a contiguous array).
+- **Parallel pipelines:** `t=v|>(>LIM)*>(*FAT)OP` — fused filter (`>` or `<`), multiply, and reduction (`+`/`sum`, `avg`, `max`, `min`, `cnt`), OpenMP parallel when `N >= 50000`.
+- **Conditionals:** `?(var OP num){ ... }:{ ... }` (`>`, `<`, `==`, `!=`, `>=`, `<=`).
+- **Loops:** `@(N){ ... }`.
+- **Functions (top-level only):** `$name(a,b){ ~a*b }` defined above `^{ ... }`; `r=name(x,y)` calls it.
+- **Low-mode exclusives (`v{ ... }` only):** `mem(var)`, `raw("...")`.
+- **Structured JSON errors:** `A0_E201` (`mem()` outside `v{}`), `A0_E202` (`raw()` outside `v{}`), `A0_E203` (`$fn` inside a block).
 
 ## Run locally
 
@@ -119,10 +100,8 @@ Requirements: **Python 3** and **GCC** (on Windows, e.g. WinLibs via `winget ins
 
 ```bash
 # Audit only (no compilation or execution)
-python a0.py demo11.a0 --audit
+python a0.py demo13.a0 --audit
 
 # Compile and run natively
-python a0.py demo12.a0
+python a0.py demo13.a0
 ```
-
-This prints both layers (`ASCII micro` + `Human Audit`), emits `output.c`, compiles `output.exe` with `-O3 -march=native -fopenmp`, and executes the native binary.

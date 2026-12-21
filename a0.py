@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 # ============================================================
-# A0 (.a0) — Compiler v0.9 (English Standard + Real Low Mode)
+# A0 (.a0) — Compiler v1.3 (File Input + Parallel Reductions)
 # Layer 1: ASCII micro (canonical syntax for AI / disk)
 # Layer 2: Human Audit (automatic plain-English summary)
 # ============================================================
@@ -128,6 +128,15 @@ def parse_commands(pieces, i, modo="HIGH"):
     while i < n and pieces[i][0] != "CLOSE_BRACKETS":
         t, v, l, c = pieces[i]
 
+        if t == "FUNC":
+            raise ErrorA0(
+                "A0_E203",
+                l,
+                c,
+                "Functions ($name) must be declared outside ^{ } or v{ } blocks.",
+                "Move $name(...){ ~... } above ^{ ... }.",
+            )
+
         if t == "WORD" and v == "mem" and i + 1 < n and pieces[i + 1][0] == "OPEN_PAIR":
             if modo != "LOW":
                 raise ErrorA0("A0_E201", l, c, "mem() is only allowed inside low mode v{ }.", "Wrap mem(...) inside v{ ... }.")
@@ -218,6 +227,12 @@ def parse_commands(pieces, i, modo="HIGH"):
                 num_tok, j = wait(pieces, j, "NUMBER", "Expected array length", "Ex: seq(10000000)")
                 _, j = wait(pieces, j, "CLOSE_PAIR", "Expected ')'", "Close with ')'.")
                 cmds.append({"op": "seq", "name": name, "n": int(float(num_tok[1]))})
+                i = j; continue
+            if i + 2 < n and pieces[i + 2][0] == "WORD" and pieces[i + 2][1] == "file":
+                _, j = wait(pieces, i + 3, "OPEN_PAIR", "Expected '(' after file", 'Ex: v=file("sales.csv")')
+                path_tok, j = wait(pieces, j, "TEXT", "Expected file path string", 'Ex: v=file("sales.csv")')
+                _, j = wait(pieces, j, "CLOSE_PAIR", "Expected ')'", "Close with ')'.")
+                cmds.append({"op": "load_file", "name": name, "path": path_tok[1]})
                 i = j; continue
             if i + 3 < n and pieces[i + 2][0] == "WORD" and pieces[i + 3][0] == "PAIR":
                 lst = pieces[i + 2][1]; j = i + 4
@@ -321,6 +336,8 @@ def _audit_cmds(cmds, indent=2):
             out.append(f'{pad}{idx}. Write `{cmd["name"]}` to file `{cmd["path"]}`')
         elif op == "seq":
             out.append(f'{pad}{idx}. Allocate contiguous array `{cmd["name"]}` ({cmd["n"]:,} doubles)')
+        elif op == "load_file":
+            out.append(f'{pad}{idx}. Load contiguous array `{cmd["name"]}` from file `{cmd["path"]}`')
         elif op == "pipe":
             out.append(f'{pad}{idx}. Parallel pipeline -> `{cmd["dst"]}`: `{cmd["lst"]}` filter ({cmd["fop"]} {_fmt(cmd["lim"])}), *{_fmt(cmd["fat"])}, {cmd.get("red", "sum")}')
         elif op == "num":
@@ -378,6 +395,14 @@ def _emit_c(cmds, arrays, indent="    "):
             out.append(f"{indent}double *{name} = (double *)malloc({name}_len * sizeof(double));")
             out.append(f'{indent}if (!{name}) {{ fprintf(stderr, "Out of memory\\n"); return 1; }}')
             out.append(f"{indent}for (size_t i = 0; i < {name}_len; i++) {name}[i] = (double)((i % 200) + 1);")
+        elif op == "load_file":
+            name = cmd["name"]
+            path = _esc(cmd["path"])
+            arrays[name] = -1
+            out.append(f"{indent}size_t {name}_len = 0;")
+            out.append(f'{indent}double *{name} = a0_load_file("{path}", &{name}_len);')
+            out.append(f"{indent}if (!{name}) return 1;")
+            out.append(f'{indent}printf("[A0 load] {name}: %llu values from {path}\\n", (unsigned long long){name}_len);')
         elif op == "pipe":
             dst, lst, fop, lim, fat = cmd["dst"], cmd["lst"], cmd["fop"], cmd["lim"], cmd["fat"]
             red = cmd.get("red", "sum")
@@ -457,6 +482,7 @@ def _emit_c(cmds, arrays, indent="    "):
 
 def gen_c(funcs, blocks):
     lines = [
+        "#include <ctype.h>",
         "#include <stdio.h>",
         "#include <stdlib.h>",
         "#include <time.h>",
@@ -471,6 +497,42 @@ def gen_c(funcs, blocks):
         "    struct timespec ts;",
         "    clock_gettime(CLOCK_MONOTONIC, &ts);",
         "    return (double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1e6;",
+        "}",
+        "",
+        "static double *a0_load_file(const char *path, size_t *out_len) {",
+        '    FILE *fp = fopen(path, "r");',
+        "    if (!fp) {",
+        '        fprintf(stderr, "ERROR: Cannot open file \'%s\'\\n", path);',
+        "        return NULL;",
+        "    }",
+        "    size_t cap = 1024, n = 0;",
+        "    double *arr = (double *)malloc(cap * sizeof(double));",
+        "    if (!arr) { fclose(fp); return NULL; }",
+        "    char buf[4096];",
+        "    while (fgets(buf, sizeof(buf), fp)) {",
+        "        char *p = buf;",
+        "        while (*p) {",
+        "            while (*p && (isspace((unsigned char)*p) || *p == ',' || *p == ';')) p++;",
+        "            if (!*p) break;",
+        "            char *end = NULL;",
+        "            double val = strtod(p, &end);",
+        "            if (end != p) {",
+        "                if (n >= cap) {",
+        "                    cap *= 2;",
+        "                    double *tmp = (double *)realloc(arr, cap * sizeof(double));",
+        "                    if (!tmp) { free(arr); fclose(fp); return NULL; }",
+        "                    arr = tmp;",
+        "                }",
+        "                arr[n++] = val;",
+        "                p = end;",
+        "            } else {",
+        "                while (*p && !isspace((unsigned char)*p) && *p != ',' && *p != ';') p++;",
+        "            }",
+        "        }",
+        "    }",
+        "    fclose(fp);",
+        "    *out_len = n;",
+        "    return arr;",
         "}",
         "",
     ]

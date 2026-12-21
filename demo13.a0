@@ -1,0 +1,8 @@
+^{
+    "A0 v1.3"-> hdr 
+    v = file("sales.csv") 
+    s = v|>(>100)*>(*1.1)+c = v|>(>100)*>(*1.1)cnt 
+    s -> out 
+    c -> out 
+    s -> file("result.txt")
+}
