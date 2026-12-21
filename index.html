@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A0 (.a0) — A linguagem feita para IAs programarem</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Utilitarian · engineering/developer tools · answer-first split hero · benchmarks → layers → milestones → publishing · Space Grotesk / Inter / JetBrains Mono · crisp white + deep cobalt (#0F4C81) · radius 0 · 68,5x emphasis numeral · dual horizontal bar SVG charts */
+
+    :root {
+      --paper: #FFFFFF;
+      --ink: #0B1220;
+      --ink2: #1E293B;
+      --mute: #475569;
+      --hair: #CBD5E1;
+      --accent: #0F4C81;
+      --accent-text: #0A3760;
+      --accent-2: #0F766E;
+      --accent-2-text: #0D5C56;
+      --pad-x: clamp(24px, 9vw, 112px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 56px var(--pad-x) 84px;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 24px;
+      width: 100%;
+    }
+
+    .col-12 { grid-column: 1 / -1; }
+    .col-8 { grid-column: span 8; }
+    .col-7 { grid-column: span 7; }
+    .col-6 { grid-column: span 6; }
+    .col-5 { grid-column: span 5; }
+    .col-4 { grid-column: span 4; }
+
+    .measure { max-width: 66ch; }
+
+    /* Hero */
+    .hero {
+      padding-bottom: 40px;
+      border-bottom: 2px solid var(--ink);
+      align-items: end;
+    }
+
+    h1 {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: clamp(38px, 4.8vw, 56px);
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: -0.025em;
+      margin: 0 0 18px;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    .deck {
+      font-size: 18px;
+      line-height: 1.55;
+      color: var(--ink2);
+      margin: 0;
+      max-width: 58ch;
+    }
+
+    .hero-metric {
+      border-left: 2px solid var(--accent);
+      padding-left: 24px;
+    }
+
+    .hero-num {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: clamp(56px, 6.2vw, 72px);
+      font-weight: 700;
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      color: var(--accent-text);
+      margin: 0 0 8px;
+      white-space: nowrap;
+    }
+
+    .hero-num-sub {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--mute);
+      margin: 0;
+    }
+
+    /* Sections */
+    .sec {
+      margin-top: 64px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .sec-first {
+      margin-top: 56px;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    h2 {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: clamp(24px, 2.5vw, 32px);
+      font-weight: 600;
+      line-height: 1.18;
+      letter-spacing: -0.015em;
+      margin: 0 0 14px;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    h3 {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0 0 8px;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: var(--ink2);
+    }
+
+    p:last-child { margin-bottom: 0; }
+
+    /* Open 3-column strip */
+    .strip-item {
+      border-top: 1px solid var(--hair);
+      padding-top: 16px;
+    }
+
+    .strip-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--accent-text);
+      margin: 0 0 6px;
+      white-space: nowrap;
+    }
+
+    /* Figures & SVG charts */
+    figure {
+      margin: 28px 0 0;
+      padding: 0;
+    }
+
+    .fig-title {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--ink);
+      margin: 0 0 14px;
+      text-wrap: pretty;
+    }
+
+    figcaption {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--mute);
+      margin-top: 10px;
+    }
+
+    svg.chart {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    .chart .bar-row {
+      transition: opacity 0.15s ease;
+    }
+
+    .chart:hover .bar-row {
+      opacity: 0.45;
+    }
+
+    .chart .bar-row:hover {
+      opacity: 1;
+    }
+
+    /* Code blocks (open, hairline-ruled, no card boxes) */
+    .code-split {
+      margin-top: 24px;
+      border-top: 1px solid var(--hair);
+      padding-top: 20px;
+    }
+
+    pre {
+      margin: 10px 0 0;
+      padding: 14px 0 14px 16px;
+      border-left: 2px solid var(--accent);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--ink);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    pre.audit {
+      border-left-color: var(--accent-2);
+    }
+
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.92em;
+      color: var(--ink);
+    }
+
+    /* Open tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      line-height: 1.45;
+    }
+
+    thead th {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      color: var(--mute);
+      padding: 10px 14px 10px 0;
+      border-bottom: 2px solid var(--ink);
+      vertical-align: bottom;
+    }
+
+    tbody td {
+      padding: 12px 14px 12px 0;
+      border-bottom: 1px solid var(--hair);
+      color: var(--ink2);
+      vertical-align: top;
+    }
+
+    td.num, th.num {
+      white-space: nowrap;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    /* Ordered steps without grid conflict */
+    ol.steps {
+      list-style: none;
+      counter-reset: st;
+      padding: 0;
+      margin: 20px 0 0;
+    }
+
+    ol.steps li {
+      counter-increment: st;
+      position: relative;
+      padding: 0 0 14px 36px;
+      color: var(--ink2);
+    }
+
+    ol.steps li::before {
+      content: counter(st);
+      position: absolute;
+      left: 0;
+      top: 1px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-text);
+      width: 24px;
+      height: 24px;
+      line-height: 22px;
+      text-align: center;
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .footer-note {
+      margin-top: 64px;
+      padding-top: 20px;
+      border-top: 1px solid var(--hair);
+      font-size: 13px;
+      color: var(--mute);
+    }
+
+    @media screen and (max-width: 820px) {
+      .col-8, .col-7, .col-6, .col-5, .col-4 { grid-column: 1 / -1; }
+      .hero-metric {
+        border-left: none;
+        border-top: 2px solid var(--accent);
+        padding-left: 0;
+        padding-top: 18px;
+      }
+    }
+
+    @media print {
+      @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+      :root { --pad-x: 4mm; }
+      html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+      *:not(.img-wrap) { overflow: visible !important; }
+      * { white-space: normal !important; }
+      section, .sec, .sec-s { margin-top: 32px !important; }
+      table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+      thead { display: table-header-group; }
+      tfoot { display: table-row-group; }
+      th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+      img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+      pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+      tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child) { break-inside: avoid; }
+      h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+      p { orphans: 3; widows: 3; }
+      main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="grid">
+
+    <!-- HERO -->
+    <header class="hero grid col-12">
+      <div class="col-8">
+        <h1>A0 (.a0): uma linguagem pensada para IAs programarem na velocidade do hardware</h1>
+        <p class="deck">
+          Linguagens clássicas nasceram para mãos e olhos humanos. A A0 inverte essa lógica: sintaxe <strong>ASCII micro</strong> de mínimo custo para a IA gerar, erros estruturados para autocorreção e execução nativa compilada com auditoria humana automática.
+        </p>
+      </div>
+      <div class="hero-metric col-4">
+        <p class="hero-num">68,5×</p>
+        <p class="hero-num-sub">mais rápida que Python no teste real de 10 milhões de vendas (578,8 ms contra 8,4 ms em 4 núcleos).</p>
+      </div>
+    </header>
+
+    <!-- RESUMO EM 3 PILARES -->
+    <section class="sec-first col-12">
+      <div class="grid">
+        <div class="strip-item col-4">
+          <p class="strip-val">2 bytes</p>
+          <h3>Nome e extensão mínimos</h3>
+          <p><code>A0</code> e <code>.a0</code> ocupam 2 bytes em ASCII. <strong>A</strong> representa AI e abstração; <strong>0</strong> representa custo e camada zero, perto do processador.</p>
+        </div>
+        <div class="strip-item col-4">
+          <p class="strip-val">2 camadas</p>
+          <h3>Simples por escolha técnica</h3>
+          <p>A camada Unicode visual foi descartada após medir o custo de 3 bytes por símbolo. Ficaram apenas <strong>ASCII micro</strong> (código real) e <strong>Auditoria Humana</strong>.</p>
+        </div>
+        <div class="strip-item col-4">
+          <p class="strip-val">8,447 ms</p>
+          <h3>Código nativo desde o dia 1</h3>
+          <p>O protótipo em Python traduz <code>.a0</code> para C otimizado (<code>-O3</code>, <code>branchless</code> e OpenMP paralelo) e gera um executável nativo direto no Windows.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- BENCHMARK DE VELOCIDADE -->
+    <section class="sec col-12">
+      <h2>Velocidade real medida no computador</h2>
+      <p class="measure">
+        O mesmo cálculo foi executado em Python e na A0: criar 10 milhões de valores de venda (80 MB em memória), separar os maiores que 100, multiplicar por 1,1 e somar tudo. Todas as execuções devolveram exatamente o mesmo total: <code>827750000.00</code>.
+      </p>
+
+      <figure>
+        <p class="fig-title">A0 v0.6 reduz o tempo de processamento de 578,8 ms para 8,4 ms com 4 núcleos</p>
+        <svg class="chart" viewBox="0 0 700 280" role="img" aria-label="Gráfico de barras comparando o tempo em milissegundos de Python e das versões v0.4, v0.5 e v0.6 da A0.">
+          <!-- Linhas de grade verticais -->
+          <line x1="210" y1="20" x2="210" y2="230" stroke="#CBD5E1" stroke-width="1" />
+          <line x1="340" y1="20" x2="340" y2="230" stroke="#E2E8F0" stroke-width="1" />
+          <line x1="470" y1="20" x2="470" y2="230" stroke="#E2E8F0" stroke-width="1" />
+          <line x1="600" y1="20" x2="600" y2="230" stroke="#E2E8F0" stroke-width="1" />
+
+          <!-- Eixo X ticks -->
+          <text x="210" y="252" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">0</text>
+          <text x="340" y="252" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">200</text>
+          <text x="470" y="252" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">400</text>
+          <text x="600" y="252" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">600 ms</text>
+
+          <!-- Escala: 600 ms = 390 px (0.65 px/ms) -->
+          <!-- Python: 578.8 ms -> 376.2 px -->
+          <g class="bar-row">
+            <title>Python (v0.6): 578,799 ms</title>
+            <text x="198" y="55" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">Python (referência)</text>
+            <rect x="210" y="34" width="376" height="32" fill="#94A3B8" />
+            <text x="596" y="55" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="600" fill="#1E293B">578,8 ms</text>
+          </g>
+
+          <!-- A0 v0.4: 12.642 ms -> 8.2 px -->
+          <g class="bar-row">
+            <title>A0 v0.4 (1 núcleo): 12,642 ms — 43,6× mais rápida que Python naquela rodada</title>
+            <text x="198" y="108" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">A0 v0.4 (1 núcleo)</text>
+            <rect x="210" y="87" width="8.5" height="32" fill="#0F4C81" />
+            <text x="228" y="108" font-family="JetBrains Mono, monospace" font-size="13.5" fill="#0A3760">12,6 ms (43,6×)</text>
+          </g>
+
+          <!-- A0 v0.5: 10.077 ms -> 6.5 px -->
+          <g class="bar-row">
+            <title>A0 v0.5 (4 núcleos, branchless): 10,077 ms — 51,9× mais rápida</title>
+            <text x="198" y="161" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">A0 v0.5 (4 núcleos)</text>
+            <rect x="210" y="140" width="7" height="32" fill="#0F4C81" />
+            <text x="227" y="161" font-family="JetBrains Mono, monospace" font-size="13.5" fill="#0A3760">10,1 ms (51,9×)</text>
+          </g>
+
+          <!-- A0 v0.6: 8.447 ms -> 5.5 px -->
+          <g class="bar-row">
+            <title>A0 v0.6 (ASCII micro, 4 núcleos): 8,447 ms — 68,5× mais rápida</title>
+            <text x="198" y="214" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#0B1220" text-anchor="end">A0 v0.6 (4 núcleos)</text>
+            <rect x="210" y="193" width="6" height="32" fill="#0F766E" />
+            <text x="226" y="214" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="600" fill="#0D5C56">8,4 ms (68,5×)</text>
+          </g>
+        </svg>
+        <figcaption>
+          Tempo em milissegundos (menor é melhor). Medições reais no computador Windows do criador com GCC <code>-O3 -march=native -fopenmp</code>; o ganho de 1 para 4 núcleos parou próximo de 8,4 ms por causa do limite físico de leitura da memória RAM.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- BENCHMARK DE BYTES -->
+    <section class="sec col-12">
+      <h2>Economia de bytes e a decisão que mudou a A0</h2>
+      <p class="measure">
+        Ao medir o mesmo trecho paralelo de 10 milhões de vendas em UTF-8, surgiu uma descoberta decisiva: cada símbolo Unicode ocupa 3 bytes, fazendo a versão simbólica da A0 (48 bytes) perder em tamanho para 1 linha de Python (47 bytes). Trocar a sintaxe oficial para <strong>ASCII micro</strong> derrubou o código para <strong>22 bytes</strong>.
+      </p>
+
+      <figure>
+        <p class="fig-title">A0 em ASCII micro ocupa 7,6× menos bytes que C e 4,7× menos que Rust</p>
+        <svg class="chart" viewBox="0 0 700 350" role="img" aria-label="Gráfico de barras comparando o tamanho em bytes UTF-8 do mesmo cálculo paralelo em C, Rust, A0 Unicode, Python, A0 ASCII puro e A0 ASCII micro.">
+          <line x1="210" y1="20" x2="210" y2="305" stroke="#CBD5E1" stroke-width="1" />
+          <line x1="322" y1="20" x2="322" y2="305" stroke="#E2E8F0" stroke-width="1" />
+          <line x1="435" y1="20" x2="435" y2="305" stroke="#E2E8F0" stroke-width="1" />
+          <line x1="548" y1="20" x2="548" y2="305" stroke="#E2E8F0" stroke-width="1" />
+
+          <text x="210" y="328" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">0</text>
+          <text x="322" y="328" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">50</text>
+          <text x="435" y="328" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">100</text>
+          <text x="548" y="328" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">150 bytes</text>
+
+          <!-- Escala: 180 bytes = 405 px (2.25 px/byte) -->
+          <g class="bar-row">
+            <title>C (OpenMP): 167 bytes</title>
+            <text x="198" y="51" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">C (OpenMP)</text>
+            <rect x="210" y="31" width="376" height="28" fill="#94A3B8" />
+            <text x="596" y="51" font-family="JetBrains Mono, monospace" font-size="13" fill="#1E293B">167 B</text>
+          </g>
+
+          <g class="bar-row">
+            <title>Rust (Rayon): 103 bytes</title>
+            <text x="198" y="99" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">Rust (Rayon)</text>
+            <rect x="210" y="79" width="232" height="28" fill="#94A3B8" />
+            <text x="452" y="99" font-family="JetBrains Mono, monospace" font-size="13" fill="#1E293B">103 B</text>
+          </g>
+
+          <g class="bar-row">
+            <title>A0 Unicode (descartada): 48 bytes — 34 caracteres</title>
+            <text x="198" y="147" font-family="Inter, sans-serif" font-size="14" fill="#475569" text-anchor="end">A0 Unicode (descartada)</text>
+            <rect x="210" y="127" width="108" height="28" fill="#CBD5E1" />
+            <text x="328" y="147" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569">48 B</text>
+          </g>
+
+          <g class="bar-row">
+            <title>Python (1 linha): 47 bytes</title>
+            <text x="198" y="195" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">Python (1 linha)</text>
+            <rect x="210" y="175" width="106" height="28" fill="#64748B" />
+            <text x="326" y="195" font-family="JetBrains Mono, monospace" font-size="13" fill="#1E293B">47 B</text>
+          </g>
+
+          <g class="bar-row">
+            <title>A0 ASCII puro: 34 bytes</title>
+            <text x="198" y="243" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">A0 ASCII puro</text>
+            <rect x="210" y="223" width="76.5" height="28" fill="#0F4C81" />
+            <text x="296" y="243" font-family="JetBrains Mono, monospace" font-size="13" fill="#0A3760">34 B</text>
+          </g>
+
+          <g class="bar-row">
+            <title>A0 ASCII micro: 22 bytes</title>
+            <text x="198" y="291" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#0B1220" text-anchor="end">A0 ASCII micro</text>
+            <rect x="210" y="271" width="49.5" height="28" fill="#0F766E" />
+            <text x="270" y="291" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#0D5C56">22 B</text>
+          </g>
+        </svg>
+        <figcaption>
+          Tamanho exato da expressão de filtro + multiplicação + soma em bytes UTF-8 (menor é melhor). Em <code>micro.a0</code> completo (com título, criação dos 10 milhões de números e impressão), o arquivo inteiro tem 65 bytes.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- AS 2 CAMADAS + ERROS JSON -->
+    <section class="sec col-12">
+      <h2>Como funcionam as duas camadas oficiais</h2>
+      <p class="measure">
+        O arquivo salvo no disco é sempre escrito na sintaxe enxuta <strong>ASCII micro</strong>. Quando um humano precisa revisar o que a IA produziu, o compilador gera automaticamente a leitura passo a passo. Se a IA cometer qualquer erro, recebe um objeto JSON exato para se corrigir.
+      </p>
+
+      <div class="grid code-split">
+        <div class="col-6">
+          <h3>Camada 1 — Arquivo <code>micro.a0</code> (65 bytes)</h3>
+          <pre>^{"A0 v0.6"->titulo v=seq(10000000) t=v|>(>100)*>(*1.1)+ t->tela}</pre>
+          <p style="margin-top:16px; font-size:14.5px; color:var(--mute);">
+            <code>^{...}</code> abre o modo alto; <code>|></code> ativa execução paralela (quando a lista tem 50 mil itens ou mais); <code>*></code> aplica a conta em bloco; <code>+</code> soma tudo em uma única passada na memória.
+          </p>
+        </div>
+        <div class="col-6">
+          <h3>Camada 2 — Auditoria Humana (automática)</h3>
+          <pre class="audit">[BLOCO 1 — MODO ALTO]
+1. Enviar texto para titulo: "A0 v0.6"
+2. Criar lista contígua `v` com 10.000.000 números na memória
+3. Esteira fundida em `t`: pegar `v` → filtrar (v > 100) → multiplicar por 1.1 → somar tudo
+4. Mostrar valor de `t` na tela</pre>
+        </div>
+      </div>
+
+      <div class="code-split">
+        <h3>Erros estruturados para autocorreção da IA</h3>
+        <pre>{
+  "erro": "A0_E103",
+  "linha": 2,
+  "coluna": 36,
+  "motivo": "Destino 'outra' desconhecido.",
+  "como_corrigir": "Use um destino válido: tela, titulo ou erro."
+}</pre>
+      </div>
+    </section>
+
+    <!-- EVOLUÇÃO -->
+    <section class="sec col-12">
+      <h2>Linha do tempo do protótipo</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Versão</th>
+              <th>Avanço técnico</th>
+              <th class="num">Tempo A0</th>
+              <th class="num">Ganho vs Python</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="num">v0.3</td>
+              <td>Lexer e Parser com linha/coluna exatas, erros JSON, Explicador Humano e primeiro <code>saida.exe</code> via GCC <code>-O3</code>.</td>
+              <td class="num">—</td>
+              <td class="num">—</td>
+            </tr>
+            <tr>
+              <td class="num">v0.4</td>
+              <td>Listas contíguas de 10 milhões de números e <em>loop fusion</em> (uma única passada na memória, 1 núcleo).</td>
+              <td class="num">12,642 ms</td>
+              <td class="num">43,6×</td>
+            </tr>
+            <tr>
+              <td class="num">v0.5</td>
+              <td>Correção UTF-8 no Windows, cálculo <em>branchless</em> e paralelismo OpenMP com corte automático (4 núcleos).</td>
+              <td class="num">10,077 ms</td>
+              <td class="num">51,9×</td>
+            </tr>
+            <tr>
+              <td class="num">v0.6</td>
+              <td>Sintaxe <strong>ASCII micro</strong> (65 bytes no arquivo completo) e correção do conflito de nome interno <code>_v</code>.</td>
+              <td class="num">8,447 ms</td>
+              <td class="num">68,5×</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ONDE PUBLICAR -->
+    <section class="sec col-12">
+      <h2>Onde publicar a página e o código da A0</h2>
+      <p class="measure">
+        O melhor lugar para um projeto de linguagem de programação é o <strong>GitHub</strong> junto com o <strong>GitHub Pages</strong>: tudo fica gratuito, com link público profissional e no mesmo repositório onde qualquer pessoa (ou IA) pode ler o <code>a0.py</code> e baixar os exemplos.
+      </p>
+      <ol class="steps measure">
+        <li><strong>Criar um repositório público</strong> (ex.: <code>a0-lang</code>) e subir os arquivos <code>a0.py</code>, <code>micro.a0</code>, <code>README.md</code> e esta página renomeada para <code>index.html</code> (pode ficar na raiz ou dentro de uma pasta <code>docs/</code>).</li>
+        <li><strong>Ativar o GitHub Pages</strong> em <em>Settings → Pages → Deploy from a branch</em> (escolhendo <code>main</code> e a pasta onde está o <code>index.html</code>). Em poucos segundos a página ganha um link público pronto para compartilhar.</li>
+        <li><strong>Manter a evolução organizada:</strong> cada nova versão (<code>v0.7</code> com funções e condições, testes contra Rust e futura integração com GPU/LLVM) entra como atualização no repositório e no <code>README.md</code>.</li>
+      </ol>
+    </section>
+
+    <footer class="footer-note col-12">
+      A0 (.a0) — Documentação de apresentação gerada a partir das medições reais do protótipo v0.3–v0.6 (dezembro de 2026). As comparações de velocidade foram medidas no mesmo computador Windows do projeto; o tamanho em bytes foi medido diretamente em UTF-8.
+    </footer>
+
+  </main>
+</body>
+</html>
