@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A0 (.a0) — A linguagem feita para IAs programarem</title>
+  <title>A0 (.a0) — Built for AIs to write at hardware speed</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
-    /* Utilitarian · engineering/developer tools · answer-first split hero · benchmarks → layers → milestones → publishing · Space Grotesk / Inter / JetBrains Mono · crisp white + deep cobalt (#0F4C81) · radius 0 · 68,5x emphasis numeral · dual horizontal bar SVG charts */
+    /* Utilitarian · engineering/developer tools · answer-first split hero · benchmarks → layers → milestones → publishing · Space Grotesk / Inter / JetBrains Mono · crisp white + deep cobalt (#0F4C81) · radius 0 · 68.5x emphasis numeral · dual horizontal bar SVG charts */
 
     :root {
       --paper: #FFFFFF;
@@ -50,14 +50,10 @@
 
     .col-12 { grid-column: 1 / -1; }
     .col-8 { grid-column: span 8; }
-    .col-7 { grid-column: span 7; }
     .col-6 { grid-column: span 6; }
-    .col-5 { grid-column: span 5; }
     .col-4 { grid-column: span 4; }
-
     .measure { max-width: 66ch; }
 
-    /* Hero */
     .hero {
       padding-bottom: 40px;
       border-bottom: 2px solid var(--ink);
@@ -106,18 +102,13 @@
       margin: 0;
     }
 
-    /* Sections */
     .sec {
       margin-top: 64px;
       padding-top: 28px;
       border-top: 1px solid var(--hair);
     }
 
-    .sec-first {
-      margin-top: 56px;
-      padding-top: 0;
-      border-top: none;
-    }
+    .sec-first { margin-top: 56px; }
 
     h2 {
       font-family: 'Space Grotesk', system-ui, sans-serif;
@@ -139,14 +130,9 @@
       color: var(--ink);
     }
 
-    p {
-      margin: 0 0 16px;
-      color: var(--ink2);
-    }
-
+    p { margin: 0 0 16px; color: var(--ink2); }
     p:last-child { margin-bottom: 0; }
 
-    /* Open 3-column strip */
     .strip-item {
       border-top: 1px solid var(--hair);
       padding-top: 16px;
@@ -161,11 +147,7 @@
       white-space: nowrap;
     }
 
-    /* Figures & SVG charts */
-    figure {
-      margin: 28px 0 0;
-      padding: 0;
-    }
+    figure { margin: 28px 0 0; padding: 0; }
 
     .fig-title {
       font-family: 'Space Grotesk', system-ui, sans-serif;
@@ -191,19 +173,10 @@
       overflow: visible;
     }
 
-    .chart .bar-row {
-      transition: opacity 0.15s ease;
-    }
+    .chart .bar-row { transition: opacity 0.15s ease; }
+    .chart:hover .bar-row { opacity: 0.45; }
+    .chart .bar-row:hover { opacity: 1; }
 
-    .chart:hover .bar-row {
-      opacity: 0.45;
-    }
-
-    .chart .bar-row:hover {
-      opacity: 1;
-    }
-
-    /* Code blocks (open, hairline-ruled, no card boxes) */
     .code-split {
       margin-top: 24px;
       border-top: 1px solid var(--hair);
@@ -223,9 +196,7 @@
       word-break: break-word;
     }
 
-    pre.audit {
-      border-left-color: var(--accent-2);
-    }
+    pre.audit { border-left-color: var(--accent-2); }
 
     code {
       font-family: 'JetBrains Mono', monospace;
@@ -233,11 +204,7 @@
       color: var(--ink);
     }
 
-    /* Open tables */
-    .table-wrap {
-      overflow-x: auto;
-      margin-top: 20px;
-    }
+    .table-wrap { overflow-x: auto; margin-top: 20px; }
 
     table {
       width: 100%;
@@ -271,37 +238,6 @@
       color: var(--ink);
     }
 
-    /* Ordered steps without grid conflict */
-    ol.steps {
-      list-style: none;
-      counter-reset: st;
-      padding: 0;
-      margin: 20px 0 0;
-    }
-
-    ol.steps li {
-      counter-increment: st;
-      position: relative;
-      padding: 0 0 14px 36px;
-      color: var(--ink2);
-    }
-
-    ol.steps li::before {
-      content: counter(st);
-      position: absolute;
-      left: 0;
-      top: 1px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--accent-text);
-      width: 24px;
-      height: 24px;
-      line-height: 22px;
-      text-align: center;
-      border-bottom: 2px solid var(--accent);
-    }
-
     .footer-note {
       margin-top: 64px;
       padding-top: 20px;
@@ -311,7 +247,7 @@
     }
 
     @media screen and (max-width: 820px) {
-      .col-8, .col-7, .col-6, .col-5, .col-4 { grid-column: 1 / -1; }
+      .col-8, .col-6, .col-4 { grid-column: 1 / -1; }
       .hero-metric {
         border-left: none;
         border-top: 2px solid var(--accent);
@@ -344,112 +280,98 @@
 <body>
   <main class="grid">
 
-    <!-- HERO -->
     <header class="hero grid col-12">
       <div class="col-8">
-        <h1>A0 (.a0): uma linguagem pensada para IAs programarem na velocidade do hardware</h1>
+        <h1>A0 (.a0): a language built for AIs to write at hardware speed</h1>
         <p class="deck">
-          Linguagens clássicas nasceram para mãos e olhos humanos. A A0 inverte essa lógica: sintaxe <strong>ASCII micro</strong> de mínimo custo para a IA gerar, erros estruturados para autocorreção e execução nativa compilada com auditoria humana automática.
+          Classic languages were made for human eyes and hands. A0 flips the model: an <strong>ASCII micro</strong> syntax that minimizes bytes and tokens, structured JSON errors for self-correction, and native compiled speed with automatic human auditing.
         </p>
       </div>
       <div class="hero-metric col-4">
-        <p class="hero-num">68,5×</p>
-        <p class="hero-num-sub">mais rápida que Python no teste real de 10 milhões de vendas (578,8 ms contra 8,4 ms em 4 núcleos).</p>
+        <p class="hero-num">68.5×</p>
+        <p class="hero-num-sub">faster than Python on the 10-million-record sales benchmark (578.8 ms vs 8.4 ms across 4 cores).</p>
       </div>
     </header>
 
-    <!-- RESUMO EM 3 PILARES -->
     <section class="sec-first col-12">
       <div class="grid">
         <div class="strip-item col-4">
           <p class="strip-val">2 bytes</p>
-          <h3>Nome e extensão mínimos</h3>
-          <p><code>A0</code> e <code>.a0</code> ocupam 2 bytes em ASCII. <strong>A</strong> representa AI e abstração; <strong>0</strong> representa custo e camada zero, perto do processador.</p>
+          <h3>Minimal name and extension</h3>
+          <p><code>A0</code> and <code>.a0</code> take 2 bytes in ASCII. <strong>A</strong> stands for AI and abstraction; <strong>0</strong> stands for zero overhead, close to the silicon.</p>
         </div>
         <div class="strip-item col-4">
-          <p class="strip-val">2 camadas</p>
-          <h3>Simples por escolha técnica</h3>
-          <p>A camada Unicode visual foi descartada após medir o custo de 3 bytes por símbolo. Ficaram apenas <strong>ASCII micro</strong> (código real) e <strong>Auditoria Humana</strong>.</p>
+          <p class="strip-val">2 layers</p>
+          <h3>Lean by engineering choice</h3>
+          <p>The Unicode visual layer was dropped after measuring 3 bytes per symbol. Only <strong>ASCII micro</strong> (canonical code) and <strong>Human Audit</strong> remain.</p>
         </div>
         <div class="strip-item col-4">
-          <p class="strip-val">8,447 ms</p>
-          <h3>Código nativo desde o dia 1</h3>
-          <p>O protótipo em Python traduz <code>.a0</code> para C otimizado (<code>-O3</code>, <code>branchless</code> e OpenMP paralelo) e gera um executável nativo direto no Windows.</p>
+          <p class="strip-val">8.447 ms</p>
+          <h3>Native code from day one</h3>
+          <p>The Python compiler translates <code>.a0</code> into tuned C (<code>-O3</code>, branchless, OpenMP parallel) and emits a native executable directly on Windows.</p>
         </div>
       </div>
     </section>
 
-    <!-- BENCHMARK DE VELOCIDADE -->
     <section class="sec col-12">
-      <h2>Velocidade real medida no computador</h2>
+      <h2>Measured execution speed</h2>
       <p class="measure">
-        O mesmo cálculo foi executado em Python e na A0: criar 10 milhões de valores de venda (80 MB em memória), separar os maiores que 100, multiplicar por 1,1 e somar tudo. Todas as execuções devolveram exatamente o mesmo total: <code>827750000.00</code>.
+        Both Python and A0 ran the exact same workload: allocate 10 million sales values (80 MB in RAM), keep values above 100, multiply by 1.1, and sum everything. Every run returned the exact same total: <code>827750000.00</code>.
       </p>
 
       <figure>
-        <p class="fig-title">A0 v0.6 reduz o tempo de processamento de 578,8 ms para 8,4 ms com 4 núcleos</p>
-        <svg class="chart" viewBox="0 0 700 280" role="img" aria-label="Gráfico de barras comparando o tempo em milissegundos de Python e das versões v0.4, v0.5 e v0.6 da A0.">
-          <!-- Linhas de grade verticais -->
+        <p class="fig-title">A0 v0.6 cuts runtime from 578.8 ms to 8.4 ms across 4 CPU cores</p>
+        <svg class="chart" viewBox="0 0 700 280" role="img" aria-label="Horizontal bar chart comparing runtime in milliseconds across Python and A0 v0.4, v0.5, and v0.6.">
           <line x1="210" y1="20" x2="210" y2="230" stroke="#CBD5E1" stroke-width="1" />
           <line x1="340" y1="20" x2="340" y2="230" stroke="#E2E8F0" stroke-width="1" />
           <line x1="470" y1="20" x2="470" y2="230" stroke="#E2E8F0" stroke-width="1" />
           <line x1="600" y1="20" x2="600" y2="230" stroke="#E2E8F0" stroke-width="1" />
 
-          <!-- Eixo X ticks -->
           <text x="210" y="252" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">0</text>
           <text x="340" y="252" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">200</text>
           <text x="470" y="252" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">400</text>
           <text x="600" y="252" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">600 ms</text>
 
-          <!-- Escala: 600 ms = 390 px (0.65 px/ms) -->
-          <!-- Python: 578.8 ms -> 376.2 px -->
           <g class="bar-row">
-            <title>Python (v0.6): 578,799 ms</title>
-            <text x="198" y="55" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">Python (referência)</text>
+            <title>Python (v0.6 baseline): 578.799 ms</title>
+            <text x="198" y="55" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">Python (baseline)</text>
             <rect x="210" y="34" width="376" height="32" fill="#94A3B8" />
-            <text x="596" y="55" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="600" fill="#1E293B">578,8 ms</text>
+            <text x="596" y="55" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="600" fill="#1E293B">578.8 ms</text>
           </g>
-
-          <!-- A0 v0.4: 12.642 ms -> 8.2 px -->
           <g class="bar-row">
-            <title>A0 v0.4 (1 núcleo): 12,642 ms — 43,6× mais rápida que Python naquela rodada</title>
-            <text x="198" y="108" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">A0 v0.4 (1 núcleo)</text>
+            <title>A0 v0.4 (1 core): 12.642 ms — 43.6x faster</title>
+            <text x="198" y="108" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">A0 v0.4 (1 core)</text>
             <rect x="210" y="87" width="8.5" height="32" fill="#0F4C81" />
-            <text x="228" y="108" font-family="JetBrains Mono, monospace" font-size="13.5" fill="#0A3760">12,6 ms (43,6×)</text>
+            <text x="228" y="108" font-family="JetBrains Mono, monospace" font-size="13.5" fill="#0A3760">12.6 ms (43.6×)</text>
           </g>
-
-          <!-- A0 v0.5: 10.077 ms -> 6.5 px -->
           <g class="bar-row">
-            <title>A0 v0.5 (4 núcleos, branchless): 10,077 ms — 51,9× mais rápida</title>
-            <text x="198" y="161" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">A0 v0.5 (4 núcleos)</text>
+            <title>A0 v0.5 (4 cores, branchless): 10.077 ms — 51.9x faster</title>
+            <text x="198" y="161" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">A0 v0.5 (4 cores)</text>
             <rect x="210" y="140" width="7" height="32" fill="#0F4C81" />
-            <text x="227" y="161" font-family="JetBrains Mono, monospace" font-size="13.5" fill="#0A3760">10,1 ms (51,9×)</text>
+            <text x="227" y="161" font-family="JetBrains Mono, monospace" font-size="13.5" fill="#0A3760">10.1 ms (51.9×)</text>
           </g>
-
-          <!-- A0 v0.6: 8.447 ms -> 5.5 px -->
           <g class="bar-row">
-            <title>A0 v0.6 (ASCII micro, 4 núcleos): 8,447 ms — 68,5× mais rápida</title>
-            <text x="198" y="214" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#0B1220" text-anchor="end">A0 v0.6 (4 núcleos)</text>
+            <title>A0 v0.6 (ASCII micro, 4 cores): 8.447 ms — 68.5x faster</title>
+            <text x="198" y="214" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#0B1220" text-anchor="end">A0 v0.6 (4 cores)</text>
             <rect x="210" y="193" width="6" height="32" fill="#0F766E" />
-            <text x="226" y="214" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="600" fill="#0D5C56">8,4 ms (68,5×)</text>
+            <text x="226" y="214" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="600" fill="#0D5C56">8.4 ms (68.5×)</text>
           </g>
         </svg>
         <figcaption>
-          Tempo em milissegundos (menor é melhor). Medições reais no computador Windows do criador com GCC <code>-O3 -march=native -fopenmp</code>; o ganho de 1 para 4 núcleos parou próximo de 8,4 ms por causa do limite físico de leitura da memória RAM.
+          Runtime in milliseconds (lower is better), compiled with GCC <code>-O3 -march=native -fopenmp</code> on Windows. Scaling from 1 to 4 cores leveled off near 8.4 ms due to physical RAM bandwidth limits.
         </figcaption>
       </figure>
     </section>
 
-    <!-- BENCHMARK DE BYTES -->
     <section class="sec col-12">
-      <h2>Economia de bytes e a decisão que mudou a A0</h2>
+      <h2>Byte efficiency and why Unicode was cut</h2>
       <p class="measure">
-        Ao medir o mesmo trecho paralelo de 10 milhões de vendas em UTF-8, surgiu uma descoberta decisiva: cada símbolo Unicode ocupa 3 bytes, fazendo a versão simbólica da A0 (48 bytes) perder em tamanho para 1 linha de Python (47 bytes). Trocar a sintaxe oficial para <strong>ASCII micro</strong> derrubou o código para <strong>22 bytes</strong>.
+        Measuring the same parallel pipeline in UTF-8 revealed a practical trap: each Unicode glyph costs 3 bytes, making the symbolic version (48 B) slightly larger than 1-line Python (47 B). Switching to pure <strong>ASCII micro</strong> dropped the expression to <strong>22 bytes</strong>.
       </p>
 
       <figure>
-        <p class="fig-title">A0 em ASCII micro ocupa 7,6× menos bytes que C e 4,7× menos que Rust</p>
-        <svg class="chart" viewBox="0 0 700 350" role="img" aria-label="Gráfico de barras comparando o tamanho em bytes UTF-8 do mesmo cálculo paralelo em C, Rust, A0 Unicode, Python, A0 ASCII puro e A0 ASCII micro.">
+        <p class="fig-title">A0 ASCII micro uses 7.6× fewer bytes than C and 4.7× fewer than Rust</p>
+        <svg class="chart" viewBox="0 0 700 350" role="img" aria-label="Horizontal bar chart comparing UTF-8 byte sizes across C, Rust, A0 Unicode, Python, A0 plain ASCII, and A0 ASCII micro.">
           <line x1="210" y1="20" x2="210" y2="305" stroke="#CBD5E1" stroke-width="1" />
           <line x1="322" y1="20" x2="322" y2="305" stroke="#E2E8F0" stroke-width="1" />
           <line x1="435" y1="20" x2="435" y2="305" stroke="#E2E8F0" stroke-width="1" />
@@ -460,42 +382,36 @@
           <text x="435" y="328" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">100</text>
           <text x="548" y="328" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">150 bytes</text>
 
-          <!-- Escala: 180 bytes = 405 px (2.25 px/byte) -->
           <g class="bar-row">
             <title>C (OpenMP): 167 bytes</title>
             <text x="198" y="51" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">C (OpenMP)</text>
             <rect x="210" y="31" width="376" height="28" fill="#94A3B8" />
             <text x="596" y="51" font-family="JetBrains Mono, monospace" font-size="13" fill="#1E293B">167 B</text>
           </g>
-
           <g class="bar-row">
             <title>Rust (Rayon): 103 bytes</title>
             <text x="198" y="99" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">Rust (Rayon)</text>
             <rect x="210" y="79" width="232" height="28" fill="#94A3B8" />
             <text x="452" y="99" font-family="JetBrains Mono, monospace" font-size="13" fill="#1E293B">103 B</text>
           </g>
-
           <g class="bar-row">
-            <title>A0 Unicode (descartada): 48 bytes — 34 caracteres</title>
-            <text x="198" y="147" font-family="Inter, sans-serif" font-size="14" fill="#475569" text-anchor="end">A0 Unicode (descartada)</text>
+            <title>A0 Unicode (dropped): 48 bytes</title>
+            <text x="198" y="147" font-family="Inter, sans-serif" font-size="14" fill="#475569" text-anchor="end">A0 Unicode (dropped)</text>
             <rect x="210" y="127" width="108" height="28" fill="#CBD5E1" />
             <text x="328" y="147" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569">48 B</text>
           </g>
-
           <g class="bar-row">
-            <title>Python (1 linha): 47 bytes</title>
-            <text x="198" y="195" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">Python (1 linha)</text>
+            <title>Python (1 line): 47 bytes</title>
+            <text x="198" y="195" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">Python (1 line)</text>
             <rect x="210" y="175" width="106" height="28" fill="#64748B" />
             <text x="326" y="195" font-family="JetBrains Mono, monospace" font-size="13" fill="#1E293B">47 B</text>
           </g>
-
           <g class="bar-row">
-            <title>A0 ASCII puro: 34 bytes</title>
-            <text x="198" y="243" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">A0 ASCII puro</text>
+            <title>A0 plain ASCII: 34 bytes</title>
+            <text x="198" y="243" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">A0 plain ASCII</text>
             <rect x="210" y="223" width="76.5" height="28" fill="#0F4C81" />
             <text x="296" y="243" font-family="JetBrains Mono, monospace" font-size="13" fill="#0A3760">34 B</text>
           </g>
-
           <g class="bar-row">
             <title>A0 ASCII micro: 22 bytes</title>
             <text x="198" y="291" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#0B1220" text-anchor="end">A0 ASCII micro</text>
@@ -504,38 +420,38 @@
           </g>
         </svg>
         <figcaption>
-          Tamanho exato da expressão de filtro + multiplicação + soma em bytes UTF-8 (menor é melhor). Em <code>micro.a0</code> completo (com título, criação dos 10 milhões de números e impressão), o arquivo inteiro tem 65 bytes.
+          Exact UTF-8 byte count of the filter + multiply + sum expression (lower is better). The full <code>demo8.a0</code> program (function, 10M array, parallel pipeline, calls, and loop) is 122 bytes.
         </figcaption>
       </figure>
     </section>
 
-    <!-- AS 2 CAMADAS + ERROS JSON -->
     <section class="sec col-12">
-      <h2>Como funcionam as duas camadas oficiais</h2>
+      <h2>The two official layers</h2>
       <p class="measure">
-        O arquivo salvo no disco é sempre escrito na sintaxe enxuta <strong>ASCII micro</strong>. Quando um humano precisa revisar o que a IA produziu, o compilador gera automaticamente a leitura passo a passo. Se a IA cometer qualquer erro, recebe um objeto JSON exato para se corrigir.
+        Every <code>.a0</code> file uses dense <strong>ASCII micro</strong> syntax. Whenever a human reviews AI-written code, the compiler generates a step-by-step audit. Any mistake returns structured JSON so the AI can fix itself immediately.
       </p>
 
       <div class="grid code-split">
         <div class="col-6">
-          <h3>Camada 1 — Arquivo <code>micro.a0</code> (65 bytes)</h3>
-          <pre>^{"A0 v0.6"->titulo v=seq(10000000) t=v|>(>100)*>(*1.1)+ t->tela}</pre>
-          <p style="margin-top:16px; font-size:14.5px; color:var(--mute);">
-            <code>^{...}</code> abre o modo alto; <code>|></code> ativa execução paralela (quando a lista tem 50 mil itens ou mais); <code>*></code> aplica a conta em bloco; <code>+</code> soma tudo em uma única passada na memória.
-          </p>
+          <h3>Layer 1 — <code>demo8.a0</code> (122 bytes)</h3>
+          <pre>$taxa(x,p){~x*p} ^{"A0 v0.8"->titulo v=seq(10000000) t=v|>(>100)*>(*1.1)+ r=taxa(t,0.15) t->tela r->tela @(3){"OK"->tela}}</pre>
         </div>
         <div class="col-6">
-          <h3>Camada 2 — Auditoria Humana (automática)</h3>
-          <pre class="audit">[BLOCO 1 — MODO ALTO]
-1. Enviar texto para titulo: "A0 v0.6"
-2. Criar lista contígua `v` com 10.000.000 números na memória
-3. Esteira fundida em `t`: pegar `v` → filtrar (v > 100) → multiplicar por 1.1 → somar tudo
-4. Mostrar valor de `t` na tela</pre>
+          <h3>Layer 2 — Human Audit (automatic)</h3>
+          <pre class="audit">[FUNCTION `taxa(x, p)`]
+  1. Return `x * p`
+[BLOCK 1 — HIGH MODE]
+  1. Send text to title: "A0 v0.8"
+  2. Allocate contiguous array `v` (10,000,000)
+  3. Parallel pipeline into `t`: filter (>100), *1.1, sum
+  4. Call `taxa(t, 0.15)` -> `r`
+  5. Print `t` and `r`
+  6. Repeat 3 times: print "OK"</pre>
         </div>
       </div>
 
       <div class="code-split">
-        <h3>Erros estruturados para autocorreção da IA</h3>
+        <h3>Structured JSON errors for AI self-correction</h3>
         <pre>{
   "erro": "A0_E103",
   "linha": 2,
@@ -546,64 +462,62 @@
       </div>
     </section>
 
-    <!-- EVOLUÇÃO -->
     <section class="sec col-12">
-      <h2>Linha do tempo do protótipo</h2>
+      <h2>Prototype timeline</h2>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Versão</th>
-              <th>Avanço técnico</th>
-              <th class="num">Tempo A0</th>
-              <th class="num">Ganho vs Python</th>
+              <th>Version</th>
+              <th>Milestone</th>
+              <th class="num">A0 Time</th>
+              <th class="num">vs Python</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td class="num">v0.3</td>
-              <td>Lexer e Parser com linha/coluna exatas, erros JSON, Explicador Humano e primeiro <code>saida.exe</code> via GCC <code>-O3</code>.</td>
+              <td>Lexer and parser with line/column tracking, JSON errors, Human Audit, and first native <code>saida.exe</code> via GCC <code>-O3</code>.</td>
               <td class="num">—</td>
               <td class="num">—</td>
             </tr>
             <tr>
               <td class="num">v0.4</td>
-              <td>Listas contíguas de 10 milhões de números e <em>loop fusion</em> (uma única passada na memória, 1 núcleo).</td>
-              <td class="num">12,642 ms</td>
-              <td class="num">43,6×</td>
+              <td>Contiguous 10M-element arrays and loop fusion (single memory pass, 1 core).</td>
+              <td class="num">12.642 ms</td>
+              <td class="num">43.6×</td>
             </tr>
             <tr>
               <td class="num">v0.5</td>
-              <td>Correção UTF-8 no Windows, cálculo <em>branchless</em> e paralelismo OpenMP com corte automático (4 núcleos).</td>
-              <td class="num">10,077 ms</td>
-              <td class="num">51,9×</td>
+              <td>Windows UTF-8 output fix, branchless math, and OpenMP parallelism (4 cores).</td>
+              <td class="num">10.077 ms</td>
+              <td class="num">51.9×</td>
             </tr>
             <tr>
               <td class="num">v0.6</td>
-              <td>Sintaxe <strong>ASCII micro</strong> (65 bytes no arquivo completo) e correção do conflito de nome interno <code>_v</code>.</td>
-              <td class="num">8,447 ms</td>
-              <td class="num">68,5×</td>
+              <td><strong>ASCII micro</strong> syntax (65 B full file) and internal loop variable fix (<code>_v</code>).</td>
+              <td class="num">8.447 ms</td>
+              <td class="num">68.5×</td>
+            </tr>
+            <tr>
+              <td class="num">v0.7</td>
+              <td>Conditionals (<code>?</code> / <code>:</code>), numeric variables, and arithmetic expressions (143 B full file).</td>
+              <td class="num">7.173 ms</td>
+              <td class="num">—</td>
+            </tr>
+            <tr>
+              <td class="num">v0.8</td>
+              <td>Reusable functions (<code>$fn(a,b){~expr}</code>) and repeat loops (<code>@(N){...}</code>) in 122 B.</td>
+              <td class="num">9.590 ms</td>
+              <td class="num">—</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- ONDE PUBLICAR -->
-    <section class="sec col-12">
-      <h2>Onde publicar a página e o código da A0</h2>
-      <p class="measure">
-        O melhor lugar para um projeto de linguagem de programação é o <strong>GitHub</strong> junto com o <strong>GitHub Pages</strong>: tudo fica gratuito, com link público profissional e no mesmo repositório onde qualquer pessoa (ou IA) pode ler o <code>a0.py</code> e baixar os exemplos.
-      </p>
-      <ol class="steps measure">
-        <li><strong>Criar um repositório público</strong> (ex.: <code>a0-lang</code>) e subir os arquivos <code>a0.py</code>, <code>micro.a0</code>, <code>README.md</code> e esta página renomeada para <code>index.html</code> (pode ficar na raiz ou dentro de uma pasta <code>docs/</code>).</li>
-        <li><strong>Ativar o GitHub Pages</strong> em <em>Settings → Pages → Deploy from a branch</em> (escolhendo <code>main</code> e a pasta onde está o <code>index.html</code>). Em poucos segundos a página ganha um link público pronto para compartilhar.</li>
-        <li><strong>Manter a evolução organizada:</strong> cada nova versão (<code>v0.7</code> com funções e condições, testes contra Rust e futura integração com GPU/LLVM) entra como atualização no repositório e no <code>README.md</code>.</li>
-      </ol>
-    </section>
-
     <footer class="footer-note col-12">
-      A0 (.a0) — Documentação de apresentação gerada a partir das medições reais do protótipo v0.3–v0.6 (dezembro de 2026). As comparações de velocidade foram medidas no mesmo computador Windows do projeto; o tamanho em bytes foi medido diretamente em UTF-8.
+      A0 (.a0) — Showcase page generated from real prototype measurements v0.3–v0.8 (December 2026). Runtime comparisons were measured on the same Windows machine; byte counts were measured in UTF-8.
     </footer>
 
   </main>
