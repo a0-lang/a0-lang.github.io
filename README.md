@@ -85,4 +85,4 @@ Requirements: **Python 3** and **GCC** (on Windows, e.g. WinLibs via `winget ins
 python a0.py demo9.a0
 ```
 
-This prints both layers (`ASCII micro` + `Human Audit`), emits `saida.c`, compiles `saida.exe` with `-O3 -march=native -fopenmp`, and executes the native binary.
+This prints both layers (`ASCII micro` + `Human Audit`), emits `output.c`, compiles `output.exe` with `-O3 -march=native -fopenmp`, and executes the native binary.
