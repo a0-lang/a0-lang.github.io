@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 # ============================================================
-# A0 (.a0) — Compiler v1.3 (File Input + Parallel Reductions)
+# A0 (.a0) — Compiler v1.4 (Flexible Parallel Pipelines)
 # Layer 1: ASCII micro (canonical syntax for AI / disk)
 # Layer 2: Human Audit (automatic plain-English summary)
 # ============================================================
@@ -236,20 +236,25 @@ def parse_commands(pieces, i, modo="HIGH"):
                 i = j; continue
             if i + 3 < n and pieces[i + 2][0] == "WORD" and pieces[i + 3][0] == "PAIR":
                 lst = pieces[i + 2][1]; j = i + 4
-                _, j = wait(pieces, j, "OPEN_PAIR", "Expected '(' in filter", "Ex: (>100)")
+                _, j = wait(pieces, j, "OPEN_PAIR", "Expected '(' in filter", "Ex: (>100) or (>=100)")
                 if j < n and pieces[j][0] == "WORD":
                     j += 1
-                if j >= n or pieces[j][0] not in ("GREATER", "LESS"):
-                    raise ErrorA0("A0_E106", l, c, "Invalid filter operator.", "Use > or <.")
+                if j >= n or pieces[j][0] not in OPS_COMP:
+                    raise ErrorA0("A0_E106", l, c, "Invalid filter operator.", "Use >, <, ==, !=, >=, or <=.")
                 fop = pieces[j][1]
-                lim_tok, j = wait(pieces, j + 1, "NUMBER", "Expected filter threshold", "Ex: (>100)")
+                lim_tok, j = wait(pieces, j + 1, "NUMBER", "Expected filter threshold", "Ex: (>=100)")
                 _, j = wait(pieces, j, "CLOSE_PAIR", "Expected ')'", "Close with ')'.")
                 _, j = wait(pieces, j, "SIMD", "Expected '*>'", "Ex: *>(*1.1)+")
-                _, j = wait(pieces, j, "OPEN_PAIR", "Expected '('", "Ex: (*1.1)")
+                _, j = wait(pieces, j, "OPEN_PAIR", "Expected '('", "Ex: (*1.1), (+10), (-5), or (/2)")
                 if j < n and pieces[j][0] == "WORD":
                     j += 1
-                _, j = wait(pieces, j, "MULT", "Expected '*'", "Ex: (*1.1)")
-                fat_tok, j = wait(pieces, j, "NUMBER", "Expected multiplier", "Ex: (*1.1)")
+                if j >= n or pieces[j][0] not in OPS_MAT:
+                    raise ErrorA0("A0_E108", l, c, "Invalid map operator in pipeline.", "Use +, -, *, or / inside *>(...).")
+                mop = pieces[j][1]
+                fat_tok, j = wait(pieces, j + 1, "NUMBER", "Expected map operand", "Ex: (*1.1)")
+                fat_val = float(fat_tok[1])
+                if mop == "/" and fat_val == 0.0:
+                    raise ErrorA0("A0_E204", fat_tok[2], fat_tok[3], "Division by zero inside pipeline map.", "Use a non-zero divisor inside *>(/...).")
                 _, j = wait(pieces, j, "CLOSE_PAIR", "Expected ')'", "Close with ')'.")
                 red = "sum"
                 if j < n and pieces[j][0] == "PLUS":
@@ -258,7 +263,7 @@ def parse_commands(pieces, i, modo="HIGH"):
                     red = pieces[j][1]; j += 1
                 else:
                     raise ErrorA0("A0_E107", l, c, "Expected reduction operator.", "End pipeline with +, avg, max, min, or cnt.")
-                cmds.append({"op": "pipe", "dst": name, "lst": lst, "fop": fop, "lim": float(lim_tok[1]), "fat": float(fat_tok[1]), "red": red})
+                cmds.append({"op": "pipe", "dst": name, "lst": lst, "fop": fop, "lim": float(lim_tok[1]), "mop": mop, "fat": fat_val, "red": red})
                 i = j; continue
             if i + 3 < n and pieces[i + 2][0] == "WORD" and pieces[i + 3][0] == "OPEN_PAIR":
                 fn = pieces[i + 2][1]; j = i + 4; args = []
@@ -339,7 +344,8 @@ def _audit_cmds(cmds, indent=2):
         elif op == "load_file":
             out.append(f'{pad}{idx}. Load contiguous array `{cmd["name"]}` from file `{cmd["path"]}`')
         elif op == "pipe":
-            out.append(f'{pad}{idx}. Parallel pipeline -> `{cmd["dst"]}`: `{cmd["lst"]}` filter ({cmd["fop"]} {_fmt(cmd["lim"])}), *{_fmt(cmd["fat"])}, {cmd.get("red", "sum")}')
+            mop = cmd.get("mop", "*")
+            out.append(f'{pad}{idx}. Parallel pipeline -> `{cmd["dst"]}`: `{cmd["lst"]}` filter ({cmd["fop"]} {_fmt(cmd["lim"])}), {mop}{_fmt(cmd["fat"])}, {cmd.get("red", "sum")}')
         elif op == "num":
             out.append(f'{pad}{idx}. Set `{cmd["dst"]} = {_fmt(cmd["val"])}`')
         elif op == "calc":
@@ -405,6 +411,7 @@ def _emit_c(cmds, arrays, indent="    "):
             out.append(f'{indent}printf("[A0 load] {name}: %llu values from {path}\\n", (unsigned long long){name}_len);')
         elif op == "pipe":
             dst, lst, fop, lim, fat = cmd["dst"], cmd["lst"], cmd["fop"], cmd["lim"], cmd["fat"]
+            mop = cmd.get("mop", "*")
             red = cmd.get("red", "sum")
             out.append(f"{indent}double {dst} = 0.0;")
             out.append(f"{indent}double _{dst}_t0 = now_ms();")
@@ -412,13 +419,13 @@ def _emit_c(cmds, arrays, indent="    "):
                 out.append("#ifdef _OPENMP")
                 out.append(f"{indent}#pragma omp parallel for if({lst}_len >= 50000) reduction(+:{dst}) schedule(static)")
                 out.append("#endif")
-                out.append(f"{indent}for (size_t i = 0; i < {lst}_len; i++) {{ double _v = {lst}[i]; {dst} += (_v {fop} {lim}) ? (_v * {fat}) : 0.0; }}")
+                out.append(f"{indent}for (size_t i = 0; i < {lst}_len; i++) {{ double _v = {lst}[i]; {dst} += (_v {fop} {lim}) ? (_v {mop} {fat}) : 0.0; }}")
             elif red == "avg":
                 out.append(f"{indent}size_t _{dst}_c = 0;")
                 out.append("#ifdef _OPENMP")
                 out.append(f"{indent}#pragma omp parallel for if({lst}_len >= 50000) reduction(+:{dst}, _{dst}_c) schedule(static)")
                 out.append("#endif")
-                out.append(f"{indent}for (size_t i = 0; i < {lst}_len; i++) {{ double _v = {lst}[i]; if (_v {fop} {lim}) {{ {dst} += _v * {fat}; _{dst}_c++; }} }}")
+                out.append(f"{indent}for (size_t i = 0; i < {lst}_len; i++) {{ double _v = {lst}[i]; if (_v {fop} {lim}) {{ {dst} += _v {mop} {fat}; _{dst}_c++; }} }}")
                 out.append(f"{indent}{dst} = (_{dst}_c > 0) ? ({dst} / (double)_{dst}_c) : 0.0;")
             elif red == "cnt":
                 out.append(f"{indent}size_t _{dst}_c = 0;")
@@ -432,13 +439,13 @@ def _emit_c(cmds, arrays, indent="    "):
                 out.append("#ifdef _OPENMP")
                 out.append(f"{indent}#pragma omp parallel for if({lst}_len >= 50000) reduction(max:{dst}) schedule(static)")
                 out.append("#endif")
-                out.append(f"{indent}for (size_t i = 0; i < {lst}_len; i++) {{ double _v = {lst}[i]; if (_v {fop} {lim}) {{ double _x = _v * {fat}; if (_x > {dst}) {dst} = _x; }} }}")
+                out.append(f"{indent}for (size_t i = 0; i < {lst}_len; i++) {{ double _v = {lst}[i]; if (_v {fop} {lim}) {{ double _x = _v {mop} {fat}; if (_x > {dst}) {dst} = _x; }} }}")
             elif red == "min":
                 out.append(f"{indent}{dst} = 1e308;")
                 out.append("#ifdef _OPENMP")
                 out.append(f"{indent}#pragma omp parallel for if({lst}_len >= 50000) reduction(min:{dst}) schedule(static)")
                 out.append("#endif")
-                out.append(f"{indent}for (size_t i = 0; i < {lst}_len; i++) {{ double _v = {lst}[i]; if (_v {fop} {lim}) {{ double _x = _v * {fat}; if (_x < {dst}) {dst} = _x; }} }}")
+                out.append(f"{indent}for (size_t i = 0; i < {lst}_len; i++) {{ double _v = {lst}[i]; if (_v {fop} {lim}) {{ double _x = _v {mop} {fat}; if (_x < {dst}) {dst} = _x; }} }}")
             out.append(f"{indent}double _{dst}_t1 = now_ms();")
             out.append("#ifdef _OPENMP")
             out.append(f'{indent}printf("[A0 {red}: %.3f ms | threads: %d]\\n", _{dst}_t1 - _{dst}_t0, omp_get_max_threads());')
