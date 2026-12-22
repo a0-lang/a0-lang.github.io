@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A0 (.a0) v2.4 — Built for AIs to write reliably at hardware speed</title>
+  <title>Qyr (.qy) v2.4 — Built for AIs to write reliably at hardware speed</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -277,9 +277,9 @@
 
     <header class="hero grid col-12">
       <div class="col-8">
-        <h1>A0 (.a0): a language built for AIs to write reliably at hardware speed</h1>
+        <h1>Qyr (.qy): a language built for AIs to write reliably at hardware speed</h1>
         <p class="deck">
-          Classic languages were made for human eyes and hands. A0 v2.4.0 pairs a <strong>dual frontend</strong> (22-byte ASCII micro and typed verbose v2.4) with a single-file Python 3 compiler, portable C99 + OpenMP native codegen, structured JSON errors for self-correction, and a self-describing <code>--capabilities</code> manifest.
+          Classic languages were made for human eyes and hands. Qyr v2.4.0 pairs a <strong>dual frontend</strong> (22-byte ASCII micro and typed verbose v2.4) with a single-file Python 3 compiler, portable C99 + OpenMP native codegen, structured JSON errors for self-correction, and a self-describing <code>--capabilities</code> manifest.
         </p>
       </div>
       <div class="hero-metric col-4">
@@ -298,7 +298,7 @@
         <div class="strip-item col-4">
           <p class="strip-val">15 / 15</p>
           <h3>Verified regression suite</h3>
-          <p>Zero-dependency <code>tests_v2.4.py</code> checks CLI flags, core language, CSV header handling, OpenMP timing, safety guards, runtime JSON errors, and 3 ASCII micro suites.</p>
+          <p>Zero-dependency <code>tests_qyr.py</code> checks CLI flags, core language, CSV header handling, OpenMP timing, safety guards, runtime JSON errors, and 3 ASCII micro suites.</p>
         </div>
         <div class="strip-item col-4">
           <p class="strip-val">v2.4.0</p>
@@ -326,7 +326,7 @@
           </thead>
           <tbody>
             <tr>
-              <td>v1.5 (<code>a0.py</code>, ASCII micro)</td>
+              <td>v1.5 (<code>qyr.py</code>, ASCII micro)</td>
               <td class="num">5.833 ms</td>
               <td class="num">3.908 ms</td>
               <td class="num">52.27 ms</td>
@@ -338,13 +338,13 @@
               <td class="num">51.40 ms</td>
             </tr>
             <tr>
-              <td><strong>v2.4.0 (<code>a0_v2_4.py</code>, ASCII micro)</strong></td>
+              <td><strong>v2.4.0 (<code>qyr.py</code>, ASCII micro)</strong></td>
               <td class="num">5.867 ms</td>
               <td class="num"><strong>3.710 ms</strong></td>
               <td class="num"><strong>51.33 ms</strong></td>
             </tr>
             <tr>
-              <td><strong>v2.4.0 (<code>a0_v2_4.py</code>, verbose)</strong></td>
+              <td><strong>v2.4.0 (<code>qyr.py</code>, verbose)</strong></td>
               <td class="num">5.819 ms</td>
               <td class="num">3.837 ms</td>
               <td class="num">52.34 ms</td>
@@ -353,12 +353,12 @@
         </table>
       </div>
       <p style="margin-top: 14px; font-size: 13.5px; color: var(--mute);">
-        Verified Windows 4-thread single run (<code>python a0_v2_4.py micro_bench.a0 --bench --run</code>): <strong><code>sum: 12.071 ms</code></strong>, <strong><code>count: 6.174 ms</code></strong>, output <code>827750000</code> / <code>5000000</code>.
+        Verified Windows 4-thread single run (<code>python qyr.py micro_bench.qy --bench --run</code>): <strong><code>sum: 12.071 ms</code></strong>, <strong><code>count: 6.174 ms</code></strong>, output <code>827750000</code> / <code>5000000</code>.
       </p>
 
       <figure>
-        <p class="fig-title">Cross-language reference: A0 ties C OpenMP and beats NumPy by 6.2× on 2 CPU cores</p>
-        <svg class="chart" viewBox="0 0 700 320" role="img" aria-label="Horizontal bar chart comparing median runtime in milliseconds across Python 3, Node.js, NumPy, C OpenMP, and A0 v1.3.">
+        <p class="fig-title">Cross-language reference: Qyr ties C OpenMP and beats NumPy by 6.2× on 2 CPU cores</p>
+        <svg class="chart" viewBox="0 0 700 320" role="img" aria-label="Horizontal bar chart comparing median runtime in milliseconds across Python 3, Node.js, NumPy, C OpenMP, and Qyr v1.3.">
           <line x1="210" y1="20" x2="210" y2="275" stroke="#CBD5E1" stroke-width="1" />
           <line x1="305" y1="20" x2="305" y2="275" stroke="#E2E8F0" stroke-width="1" />
           <line x1="400" y1="20" x2="400" y2="275" stroke="#E2E8F0" stroke-width="1" />
@@ -396,8 +396,8 @@
             <text x="229" y="201" font-family="JetBrains Mono, monospace" font-size="13" fill="#0A3760">5.1 ms (37.7×)</text>
           </g>
           <g class="bar-row">
-            <title>A0 v1.3 (2 threads): 5.053 ms — 38.2x faster</title>
-            <text x="198" y="251" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#0B1220" text-anchor="end">A0 v1.3 (2 threads)</text>
+            <title>Qyr v1.3 (2 threads): 5.053 ms — 38.2x faster</title>
+            <text x="198" y="251" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#0B1220" text-anchor="end">Qyr v1.3 (2 threads)</text>
             <rect x="210" y="231" width="9.6" height="28" fill="#0F766E" />
             <text x="229" y="251" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#0D5C56">5.05 ms (38.2×)</text>
           </g>
@@ -411,12 +411,12 @@
     <section class="sec col-12">
       <h2>Byte efficiency</h2>
       <p class="measure">
-        A0 v2.4.0 preserves the original <strong>22-byte ASCII micro</strong> expression alongside the typed verbose frontend, giving AIs a choice between minimal tokens and explicit static types.
+        Qyr v2.4.0 preserves the original <strong>22-byte ASCII micro</strong> expression alongside the typed verbose frontend, giving AIs a choice between minimal tokens and explicit static types.
       </p>
 
       <figure>
-        <p class="fig-title">A0 ASCII micro uses 7.6× fewer bytes than C and 4.7× fewer than Rust</p>
-        <svg class="chart" viewBox="0 0 700 350" role="img" aria-label="Horizontal bar chart comparing UTF-8 byte sizes across C, Rust, A0 Unicode, Python, A0 plain ASCII, and A0 ASCII micro.">
+        <p class="fig-title">Qyr ASCII micro uses 7.6× fewer bytes than C and 4.7× fewer than Rust</p>
+        <svg class="chart" viewBox="0 0 700 350" role="img" aria-label="Horizontal bar chart comparing UTF-8 byte sizes across C, Rust, Qyr Unicode, Python, Qyr plain ASCII, and Qyr ASCII micro.">
           <line x1="210" y1="20" x2="210" y2="305" stroke="#CBD5E1" stroke-width="1" />
           <line x1="322" y1="20" x2="322" y2="305" stroke="#E2E8F0" stroke-width="1" />
           <line x1="435" y1="20" x2="435" y2="305" stroke="#E2E8F0" stroke-width="1" />
@@ -440,8 +440,8 @@
             <text x="452" y="99" font-family="JetBrains Mono, monospace" font-size="13" fill="#1E293B">103 B</text>
           </g>
           <g class="bar-row">
-            <title>A0 v2.2 verbose: 48 bytes</title>
-            <text x="198" y="147" font-family="Inter, sans-serif" font-size="14" fill="#475569" text-anchor="end">A0 verbose / Unicode</text>
+            <title>Qyr v2.2 verbose: 48 bytes</title>
+            <text x="198" y="147" font-family="Inter, sans-serif" font-size="14" fill="#475569" text-anchor="end">Qyr verbose / Unicode</text>
             <rect x="210" y="127" width="108" height="28" fill="#CBD5E1" />
             <text x="328" y="147" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569">48 B</text>
           </g>
@@ -452,14 +452,14 @@
             <text x="326" y="195" font-family="JetBrains Mono, monospace" font-size="13" fill="#1E293B">47 B</text>
           </g>
           <g class="bar-row">
-            <title>A0 plain ASCII: 34 bytes</title>
-            <text x="198" y="243" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">A0 plain ASCII</text>
+            <title>Qyr plain ASCII: 34 bytes</title>
+            <text x="198" y="243" font-family="Inter, sans-serif" font-size="14" fill="#1E293B" text-anchor="end">Qyr plain ASCII</text>
             <rect x="210" y="223" width="76.5" height="28" fill="#0F4C81" />
             <text x="296" y="243" font-family="JetBrains Mono, monospace" font-size="13" fill="#0A3760">34 B</text>
           </g>
           <g class="bar-row">
-            <title>A0 ASCII micro: 22 bytes</title>
-            <text x="198" y="291" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#0B1220" text-anchor="end">A0 ASCII micro</text>
+            <title>Qyr ASCII micro: 22 bytes</title>
+            <text x="198" y="291" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#0B1220" text-anchor="end">Qyr ASCII micro</text>
             <rect x="210" y="271" width="49.5" height="28" fill="#0F766E" />
             <text x="270" y="291" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#0D5C56">22 B</text>
           </g>
@@ -500,7 +500,7 @@ save hi |&gt; reduce(sum) -&gt; file("out.txt");</pre>
 
       <div class="code-split">
         <h3>Runtime JSON diagnostics (exit code <code>2</code>)</h3>
-        <pre>{"error":"A0-R112","kind":"runtime","message":"invalid numeric data","detail":"sales.csv:1:1: invalid numeric token 'value'","line":1,"column":9}</pre>
+        <pre>{"error":"QYR-R112","kind":"runtime","message":"invalid numeric data","detail":"sales.csv:1:1: invalid numeric token 'value'","line":1,"column":9}</pre>
       </div>
     </section>
 
@@ -571,7 +571,7 @@ save hi |&gt; reduce(sum) -&gt; file("out.txt");</pre>
     </section>
 
     <footer class="footer-note col-12">
-      A0 (.a0) — Open-source experimental programming language (v2.4.0, December 2026). Benchmarks reflect measured runs on Windows (4 cores) and Linux (2 cores); byte counts measured in UTF-8.
+      Qyr (.qy) — Open-source experimental programming language (v2.4.0, December 2026). Benchmarks reflect measured runs on Windows (4 cores) and Linux (2 cores); byte counts measured in UTF-8.
     </footer>
 
   </main>
