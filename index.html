@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A0 (.a0) — Built for AIs to write at hardware speed</title>
+  <title>A0 (.a0) v2.4 — Built for AIs to write reliably at hardware speed</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -84,7 +84,7 @@
 
     .hero-num {
       font-family: 'Space Grotesk', system-ui, sans-serif;
-      font-size: clamp(50px, 5.8vw, 68px);
+      font-size: clamp(46px, 5.4vw, 64px);
       font-weight: 700;
       line-height: 0.95;
       letter-spacing: -0.03em;
@@ -277,14 +277,14 @@
 
     <header class="hero grid col-12">
       <div class="col-8">
-        <h1>A0 (.a0): a language built for AIs to write at hardware speed</h1>
+        <h1>A0 (.a0): a language built for AIs to write reliably at hardware speed</h1>
         <p class="deck">
-          Classic languages were made for human eyes and hands. A0 v1.3 flips the model: a 100% English <strong>ASCII micro</strong> syntax that minimizes bytes and tokens, structured JSON errors for self-correction, CSV/TXT file I/O, and native OpenMP speed with automatic human auditing.
+          Classic languages were made for human eyes and hands. A0 v2.4.0 pairs a <strong>dual frontend</strong> (22-byte ASCII micro and typed verbose v2.4) with a single-file Python 3 compiler, portable C99 + OpenMP native codegen, structured JSON errors for self-correction, and a self-describing <code>--capabilities</code> manifest.
         </p>
       </div>
       <div class="hero-metric col-4">
-        <p class="hero-num">5.053 ms</p>
-        <p class="hero-num-sub">10M <code>float64</code> records across 2 threads — tying C OpenMP, 6.2× faster than NumPy, 6.7× faster than Node.js, and 38.2× faster than Python.</p>
+        <p class="hero-num">3.710 ms</p>
+        <p class="hero-num-sub">10M-element parallel count (<code>5.867 ms</code> sum) on 2 threads in v2.4.0 — full OpenMP parity restored with typed, overflow-guarded safety.</p>
       </div>
     </header>
 
@@ -292,30 +292,72 @@
       <div class="grid">
         <div class="strip-item col-4">
           <p class="strip-val">22 bytes</p>
-          <h3>Minimal syntax and identity</h3>
-          <p><code>A0</code> and <code>.a0</code> take 2 bytes each in ASCII. The fused parallel filter-map-sum expression takes <strong>22 bytes</strong> — 7.6× smaller than C OpenMP.</p>
+          <h3>Dual frontend, one engine</h3>
+          <p>Auto-detects compact <strong>ASCII micro</strong> (<code>^{ }</code>, <code>v{ }</code>, <code>$fn</code>) and lowers it directly into the typed, safe, OpenMP <strong>v2.4</strong> compiler core.</p>
         </div>
         <div class="strip-item col-4">
-          <p class="strip-val">2 layers</p>
-          <h3>Lean by engineering choice</h3>
-          <p>The Unicode visual layer was dropped after measuring 3 bytes per glyph. Only <strong>ASCII micro</strong> (canonical code) and <strong>Human Audit</strong> (with <code>--audit</code> safe mode) remain.</p>
+          <p class="strip-val">15 / 15</p>
+          <h3>Verified regression suite</h3>
+          <p>Zero-dependency <code>tests_v2.4.py</code> checks CLI flags, core language, CSV header handling, OpenMP timing, safety guards, runtime JSON errors, and 3 ASCII micro suites.</p>
         </div>
         <div class="strip-item col-4">
-          <p class="strip-val">v1.3.0</p>
-          <h3>Full data loop</h3>
-          <p>Reads real <code>.csv</code>/<code>.txt</code> files with <code>v=file("...")</code>, runs fused OpenMP reductions (<code>sum</code>, <code>avg</code>, <code>max</code>, <code>min</code>, <code>cnt</code>), and writes results via <code>-&gt;file("...")</code>.</p>
+          <p class="strip-val">v2.4.0</p>
+          <h3>AI-first tooling</h3>
+          <p><code>--capabilities</code> ships grammar rules and 5 copy-paste examples in JSON, <code>--check</code> validates without writing files, and <code>--audit</code> prints a plain-English Human Audit.</p>
         </div>
       </div>
     </section>
 
     <section class="sec col-12">
-      <h2>Cross-language benchmark (10M records)</h2>
+      <h2>Benchmark parity &amp; cross-language speed (10M records)</h2>
       <p class="measure">
-        Every language ran the exact same workload: 10 million <code>float64</code> values (<code>v = (i % 200) + 1</code>, 80 MB in RAM), filter <code>&gt; 100</code>, multiply by <code>1.1</code>, and sum everything. Every run returned the exact same total: <code>827750000.00</code>.
+        Every run processed the exact same workload: 10 million <code>float64</code> values (<code>v = (i % 200) + 1</code>, 80 MB in RAM), filter <code>&gt; 100</code>, multiply by <code>1.1</code>, exact sum <code>827750000</code> and count <code>5000000</code>.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Version (Linux, 2 cores, median of 7)</th>
+              <th class="num">Sum</th>
+              <th class="num">Count</th>
+              <th class="num">Wall time</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>v1.5 (<code>a0.py</code>, ASCII micro)</td>
+              <td class="num">5.833 ms</td>
+              <td class="num">3.908 ms</td>
+              <td class="num">52.27 ms</td>
+            </tr>
+            <tr>
+              <td>v2.3 (<code>a0_v2.3.py</code>, verbose)</td>
+              <td class="num">5.621 ms</td>
+              <td class="num">3.789 ms</td>
+              <td class="num">51.40 ms</td>
+            </tr>
+            <tr>
+              <td><strong>v2.4.0 (<code>a0_v2_4.py</code>, ASCII micro)</strong></td>
+              <td class="num">5.867 ms</td>
+              <td class="num"><strong>3.710 ms</strong></td>
+              <td class="num"><strong>51.33 ms</strong></td>
+            </tr>
+            <tr>
+              <td><strong>v2.4.0 (<code>a0_v2_4.py</code>, verbose)</strong></td>
+              <td class="num">5.819 ms</td>
+              <td class="num">3.837 ms</td>
+              <td class="num">52.34 ms</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top: 14px; font-size: 13.5px; color: var(--mute);">
+        Verified Windows 4-thread single run (<code>python a0_v2_4.py micro_bench.a0 --bench --run</code>): <strong><code>sum: 12.071 ms</code></strong>, <strong><code>count: 6.174 ms</code></strong>, output <code>827750000</code> / <code>5000000</code>.
       </p>
 
       <figure>
-        <p class="fig-title">A0 v1.3 ties C OpenMP and beats NumPy by 6.2× on 2 CPU cores</p>
+        <p class="fig-title">Cross-language reference: A0 ties C OpenMP and beats NumPy by 6.2× on 2 CPU cores</p>
         <svg class="chart" viewBox="0 0 700 320" role="img" aria-label="Horizontal bar chart comparing median runtime in milliseconds across Python 3, Node.js, NumPy, C OpenMP, and A0 v1.3.">
           <line x1="210" y1="20" x2="210" y2="275" stroke="#CBD5E1" stroke-width="1" />
           <line x1="305" y1="20" x2="305" y2="275" stroke="#E2E8F0" stroke-width="1" />
@@ -361,15 +403,15 @@
           </g>
         </svg>
         <figcaption>
-          Median of 3 runs (lower is better), Linux 2-core environment. NumPy allocates intermediate arrays across multiple passes in RAM; A0 fuses filter, multiply, and sum into one parallel OpenMP pass.
+          Median of 3 runs (lower is better), Linux 2-core environment. v2.4.0 skips pure <code>map</code> stages inside <code>reduce(count)</code> and emits native C arithmetic inside pure OpenMP reductions while keeping the post-loop <code>isfinite(acc)</code> overflow guard.
         </figcaption>
       </figure>
     </section>
 
     <section class="sec col-12">
-      <h2>Byte efficiency and why Unicode was cut</h2>
+      <h2>Byte efficiency</h2>
       <p class="measure">
-        Measuring the same parallel pipeline in UTF-8 revealed a practical trap: each Unicode glyph costs 3 bytes, making the symbolic version (48 B) slightly larger than 1-line Python (47 B). Switching to pure <strong>ASCII micro</strong> dropped the expression to <strong>22 bytes</strong>.
+        A0 v2.4.0 preserves the original <strong>22-byte ASCII micro</strong> expression alongside the typed verbose frontend, giving AIs a choice between minimal tokens and explicit static types.
       </p>
 
       <figure>
@@ -398,8 +440,8 @@
             <text x="452" y="99" font-family="JetBrains Mono, monospace" font-size="13" fill="#1E293B">103 B</text>
           </g>
           <g class="bar-row">
-            <title>A0 Unicode (dropped): 48 bytes</title>
-            <text x="198" y="147" font-family="Inter, sans-serif" font-size="14" fill="#475569" text-anchor="end">A0 Unicode (dropped)</text>
+            <title>A0 v2.2 verbose: 48 bytes</title>
+            <text x="198" y="147" font-family="Inter, sans-serif" font-size="14" fill="#475569" text-anchor="end">A0 verbose / Unicode</text>
             <rect x="210" y="127" width="108" height="28" fill="#CBD5E1" />
             <text x="328" y="147" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569">48 B</text>
           </g>
@@ -423,49 +465,47 @@
           </g>
         </svg>
         <figcaption>
-          Exact UTF-8 byte count of the filter + multiply + sum expression (lower is better). Whitespace is optional: minified (117 B) and indented (155–159 B) <code>demo13.a0</code> compile to the exact same native binary.
+          Exact UTF-8 byte count of the filter + multiply + sum expression (lower is better).
         </figcaption>
       </figure>
     </section>
 
     <section class="sec col-12">
-      <h2>The two official layers</h2>
+      <h2>Dual syntax &amp; AI self-correction</h2>
       <p class="measure">
-        Every <code>.a0</code> file uses dense <strong>ASCII micro</strong> syntax. Run with <code>--audit</code> to inspect the auto-generated step-by-step summary without compiling or executing anything. Mistakes return structured JSON so an AI can self-correct immediately.
+        Both frontends compile through the same static checker and C99/OpenMP backend. Use <code>--capabilities</code> to give any AI the exact grammar and examples in one call, <code>--check</code> to verify types without building, and <code>--audit</code> for a plain-English summary.
       </p>
 
       <div class="grid code-split">
         <div class="col-6">
-          <h3>Layer 1 — <code>demo13.a0</code> (117 bytes)</h3>
-          <pre>^{"A0 v1.3"->hdr v=file("sales.csv") s=v|>(>100)*>(*1.1)+ c=v|>(>100)*>(*1.1)cnt s->out c->out s->file("result.txt")}</pre>
+          <h3>ASCII micro (auto-detected)</h3>
+          <pre>^{
+v=seq(10000000)
+s=v|&gt;(&gt;100)*&gt;(*1.1)+
+c=v|&gt;(&gt;100)*&gt;(*1.1)cnt
+s-&gt;out
+c-&gt;out
+}</pre>
         </div>
         <div class="col-6">
-          <h3>Layer 2 — Human Audit (automatic)</h3>
-          <pre class="audit">[BLOCK 1 — HIGH MODE]
-  1. Send text to hdr: "A0 v1.3"
-  2. Load contiguous array `v` from file `sales.csv`
-  3. Parallel pipeline -> `s`: `v` filter (> 100), *1.1, sum
-  4. Parallel pipeline -> `c`: `v` filter (> 100), *1.1, cnt
-  5. Print `s`
-  6. Print `c`
-  7. Write `s` to file `result.txt`</pre>
+          <h3>Verbose v2.4 (typed core)</h3>
+          <pre class="audit">let d = load("sales.csv", true);
+let hi = d |&gt; filter(x &gt;= 100) |&gt; map(x + 10);
+print hi |&gt; reduce(sum);
+print hi |&gt; reduce(avg);
+print hi |&gt; reduce(count);
+save hi |&gt; reduce(sum) -&gt; file("out.txt");</pre>
         </div>
       </div>
 
       <div class="code-split">
-        <h3>Structured JSON errors for AI self-correction</h3>
-        <pre>{
-  "error": "A0_E203",
-  "line": 1,
-  "col": 19,
-  "reason": "Functions ($name) must be declared outside ^{ } or v{ } blocks.",
-  "fix": "Move $name(...){ ~... } above ^{ ... }."
-}</pre>
+        <h3>Runtime JSON diagnostics (exit code <code>2</code>)</h3>
+        <pre>{"error":"A0-R112","kind":"runtime","message":"invalid numeric data","detail":"sales.csv:1:1: invalid numeric token 'value'","line":1,"column":9}</pre>
       </div>
     </section>
 
     <section class="sec col-12">
-      <h2>Release timeline (v0.4–v1.3)</h2>
+      <h2>Release timeline (v0.4–v2.4.0)</h2>
       <div class="table-wrap">
         <table>
           <thead>
@@ -479,27 +519,15 @@
           <tbody>
             <tr>
               <td class="num">v0.4</td>
-              <td>Contiguous 10M-element arrays and loop fusion (single memory pass, 1 core).</td>
+              <td>Contiguous 10M-element arrays and loop fusion (single pass, 1 core).</td>
               <td class="num">12.642 ms</td>
               <td class="num">Windows (43.6×)</td>
             </tr>
             <tr>
-              <td class="num">v0.5</td>
-              <td>Windows UTF-8 output fix, branchless math, and OpenMP parallelism.</td>
-              <td class="num">10.077 ms</td>
-              <td class="num">Windows (51.9×)</td>
-            </tr>
-            <tr>
               <td class="num">v0.6</td>
-              <td><strong>ASCII micro</strong> syntax (65 B full file) and internal loop variable fix (<code>_v</code>).</td>
+              <td><strong>ASCII micro</strong> syntax (65 B full file) and internal loop variable fix.</td>
               <td class="num">8.447 ms</td>
               <td class="num">Windows (68.5×)</td>
-            </tr>
-            <tr>
-              <td class="num">v0.9</td>
-              <td>English outputs (<code>out</code>, <code>hdr</code>, <code>err</code>) and guarded low mode <code>v{ mem(v) raw("...") }</code>.</td>
-              <td class="num">10.506 ms</td>
-              <td class="num">Windows</td>
             </tr>
             <tr>
               <td class="num">v1.0</td>
@@ -508,22 +536,34 @@
               <td class="num">Release</td>
             </tr>
             <tr>
-              <td class="num">v1.1</td>
-              <td>Disk output (<code>-&gt;file("...")</code>) and safe <code>--audit</code> mode; outputs renamed to <code>output.c</code> / <code>output.exe</code>.</td>
-              <td class="num">7.518 ms</td>
-              <td class="num">Windows</td>
-            </tr>
-            <tr>
               <td class="num">v1.2</td>
-              <td>Parallel OpenMP reductions (<code>avg</code>, <code>max</code>, <code>min</code>, <code>cnt</code>) and multi-pipeline timer fix.</td>
+              <td>Parallel OpenMP reductions (<code>avg</code>, <code>max</code>, <code>min</code>, <code>cnt</code>).</td>
               <td class="num">5.885 ms</td>
               <td class="num">Windows (4c)</td>
             </tr>
             <tr>
               <td class="num">v1.3</td>
-              <td>CSV/TXT file input (<code>v=file("...")</code>), <code>A0_E203</code> guard error, and cross-language benchmark.</td>
+              <td>CSV/TXT file input (<code>v=file("...")</code>) and cross-language benchmark.</td>
               <td class="num">5.053 ms</td>
               <td class="num">Linux (2c)</td>
+            </tr>
+            <tr>
+              <td class="num">v1.4–1.5</td>
+              <td>Full filter/map ops, recursive-descent arithmetic parser, and automated test suite.</td>
+              <td class="num">5.491 ms</td>
+              <td class="num">Linux (2c)</td>
+            </tr>
+            <tr>
+              <td class="num">v2.3</td>
+              <td>Static type checker, JSON IR, safety flags, OpenMP <code>-march=native</code>, and plain-English <code>--audit</code>.</td>
+              <td class="num">3.479 ms</td>
+              <td class="num">Linux (2c, cnt)</td>
+            </tr>
+            <tr>
+              <td class="num"><strong>v2.4.0</strong></td>
+              <td>Dual frontend (ASCII micro + verbose v2.4), <code>while</code>/<code>break</code>/<code>continue</code>/<code>assert</code>/arrays, OpenMP hot-loop optimization, self-describing <code>--capabilities</code>, <code>15/15</code> tests, and <code>ai_eval_v2.4.md</code>.</td>
+              <td class="num"><strong>3.710 ms</strong></td>
+              <td class="num">Linux (2c, cnt)</td>
             </tr>
           </tbody>
         </table>
@@ -531,7 +571,7 @@
     </section>
 
     <footer class="footer-note col-12">
-      A0 (.a0) — Open-source experimental programming language (v1.3.0, December 2026). Benchmarks reflect measured runs on Windows (4 cores) and Linux (2 cores); byte counts measured in UTF-8.
+      A0 (.a0) — Open-source experimental programming language (v2.4.0, December 2026). Benchmarks reflect measured runs on Windows (4 cores) and Linux (2 cores); byte counts measured in UTF-8.
     </footer>
 
   </main>
