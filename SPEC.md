@@ -1,16 +1,16 @@
-# A0 Language Specification (`SPEC.md`) — Frozen Core v2.4
+# Qyr Language Specification (`SPEC.md`) — Frozen Core v2.4
 
-This document is the **binding design contract** for **A0 (`.a0`)**. Any human contributor or AI assistant modifying `a0.py` / `a0_v2_4.py` MUST follow these rules and MUST NOT rewrite syntax, drop features, or change behavior without explicit user approval.
+This document is the **binding design contract** for **Qyr (`.qy`)**. Any human contributor or AI assistant modifying `qyr.py` / `qyr.py` MUST follow these rules and MUST NOT rewrite syntax, drop features, or change behavior without explicit user approval.
 
 ## 1. Mission & Priorities
 
-A0 is a statically typed, compiled programming language built for **AI authoring at maximum native speed** with **built-in human auditability**.
+Qyr is a statically typed, compiled programming language built for **AI authoring at maximum native speed** with **built-in human auditability**.
 
 Priority order when trade-offs arise:
 1. **Correctness & safety:** zero silent data corruption, checked array bounds, checked numeric overflow/domain errors, explicit `--run` and `--allow-unsafe`.
 2. **Native performance:** emit portable C99 compiled with `-O3 -march=native -fopenmp` (with clean non-OpenMP fallback). Never remove OpenMP parallel reductions for pure pipelines.
 3. **Auditability & AI self-correction:** plain-English `--audit`, deterministic typed JSON IR (`--emit ir`), machine-readable `--capabilities`, and structured JSON diagnostics on `stderr`.
-4. **Minimal, stable surface:** small dependency-free single-file Python compiler (`a0_v2_4.py`) with dual frontend support (original **ASCII micro** + **verbose v2.4**).
+4. **Minimal, stable surface:** small dependency-free single-file Python compiler (`qyr.py`) with dual frontend support (original **ASCII micro** + **verbose v2.4**).
 
 ## 2. Non-Negotiable Invariants (Do NOT Remove)
 
@@ -26,7 +26,7 @@ Priority order when trade-offs arise:
 - `--capabilities` outputs the machine-readable manifest as JSON.
 - `--run` is explicit opt-in; `raw()` requires `--allow-unsafe`.
 - Windows UTF-8 console output (`SetConsoleOutputCP(65001)`).
-- Strict CSV/TXT loader: `load("path")` rejects non-numeric tokens (`A0-R112`); `load("path", true)` skips the first non-empty header line.
+- Strict CSV/TXT loader: `load("path")` rejects non-numeric tokens (`QYR-R112`); `load("path", true)` skips the first non-empty header line.
 - Every runtime error emits **one JSON object on `stderr`** and exits with code `2`.
 
 ## 3. Official Dual Syntax (v2.4)
@@ -53,16 +53,16 @@ Auto-activates when source begins with `^{`, `v{`, or `$name`. Lowers directly i
 
 ## 4. Error Code Contract
 
-- `A0-L***`: lexer errors
-- `A0-P***`: parser errors
-- `A0-S***`: semantic / type / scope / control-flow errors
-- `A0-C***`: backend / safety errors (`A0-C005` `raw()`, `A0-C008` path policy)
-- `A0-B***`: build errors (GCC missing or failed)
-- `A0-R***`: runtime errors (`A0-R101`–`A0-R118`, exit code `2`)
+- `QYR-L***`: lexer errors
+- `QYR-P***`: parser errors
+- `QYR-S***`: semantic / type / scope / control-flow errors
+- `QYR-C***`: backend / safety errors (`QYR-C005` `raw()`, `QYR-C008` path policy)
+- `QYR-B***`: build errors (GCC missing or failed)
+- `QYR-R***`: runtime errors (`QYR-R101`–`QYR-R118`, exit code `2`)
 
-## 5. Rules for AI Assistants Editing A0
+## 5. Rules for AI Assistants Editing Qyr
 
 1. Make **only the specific change requested** — never redesign syntax, rename flags, or reorganize the compiler unprompted.
-2. Run `python tests_v2.4.py` after every change and report the exact pass/fail output.
+2. Run `python tests_qyr.py` after every change and report the exact pass/fail output.
 3. Preserve backwards compatibility with all examples listed in Section 3 (both ASCII micro and verbose v2.4) unless a breaking change is explicitly requested.
 4. Track native pipeline speed against baseline (`v1.5` / `v2.3`) with `--bench` whenever modifying codegen or runtime helpers.
