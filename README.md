@@ -102,5 +102,4 @@ print len(m);
 | `qyr.py` | Single-file v2.7.0 compiler (typed frontend + direct IR loader + C99/OpenMP backend) |
 | `tests_qyr.py` | Zero-dependency regression suite (`17 passed, 0 failed`) |
 | `SPEC.md` | Binding v2.7.0 language specification and invariants |
-| `ai_eval_v2.4.md` | 5-task blind AI evaluation playbook |
-| `RELEASE_NOTES_v2.4.md` | Release summary updated through `v2.7.0` |
+| `release_notes.md` | Release summary updated through `v2.7.0` |
