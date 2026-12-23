@@ -25,7 +25,7 @@ Workload: `v = (i % 200) + 1` (`10,000,000` elements), filter `> 100`, map `* 1.
 
 | Environment | Sum | Count | Total wall time |
 | --- | --- | --- | --- |
-| **Qyr v2.7.0** (Linux, 2 cores, median of 5 runs, materialized pipeline) | **`3.372 ms`** | **`0.006 ms`** | — |
+| **Qyr v2.7.0** (Linux, 2 cores, median of 5 runs, fused pipeline) | **`7.275 ms`** | **`4.652 ms`** | — |
 | Qyr v2.5.0 (historical, Linux, 2 cores, median of 5 runs) | `8.585 ms` | `4.908 ms` | `57.96 ms` |
 | **Qyr v2.4.0** (Linux, 2 cores, median of 7 runs) | `5.867 ms` | `3.710 ms` | `51.33 ms` |
 | **Qyr v2.4.0** (Windows, 4 threads, `--bench --run`) | `12.071 ms` | `6.174 ms` | — |
