@@ -1,24 +1,21 @@
-# Qyr (`.qy`) — v2.4.0
+# Qyr (`.qy`) — v2.7.0
 
 **A compiled programming language built for AIs to write reliably at hardware speed — and for humans to audit effortlessly.**
 
-**Qyr** combines a **single-file, zero-dependency Python 3 compiler** (`qyr.py`), portable **C99 + OpenMP** native code generation (`-O3 -march=native -fopenmp`), **structured JSON diagnostics** for AI self-correction, a **self-describing `--capabilities` manifest**, and a **plain-English Human Audit** (`--audit`).
+**Qyr** combines a **single-file, zero-dependency Python 3 compiler** (`qyr.py`), portable **C99 + OpenMP** native code generation (`-O3 -march=native -fopenmp`), **direct `qyr_ir` JSON input** (`--input-ir`), **structured JSON runtime diagnostics with actionable `hint`s**, a **self-describing `--capabilities` manifest**, and a **plain-English Human Audit** (`--audit`).
 
 * **Minimal identity:** `Qyr` and `.qy` take **3 bytes** each in ASCII (clean `[a-z]{2}` extension with zero programming-language collision).
-* **Dual frontend on one engine:** Write in the compact **ASCII micro** syntax (`^{ }`, `v{ }`, `$fn`, 22 B pipeline) or the typed **verbose v2.4** syntax (`let`, `fn`, `|>`, `while`, `assert`). Both lower into the same typed, safe, OpenMP v2.4 compiler core.
+* **One clean typed syntax:** Explicit, unambiguous typed frontend (`let`, `fn`, `|>`, `while`, `assert`, `dict`). The legacy ASCII micro frontend was permanently removed after blind AI tests showed both Claude and ChatGPT naturally chose the typed syntax and succeeded on the first try.
 * **100% English** syntax, diagnostics, and documentation.
 
 ---
 
-## What's New in v2.4.0
+## What's New in v2.5.0 → v2.7.0
 
-* **Dual frontend (ASCII micro + verbose v2.4):** Auto-detects `^{`, `v{`, or `$name` and lowers compact ASCII micro code transparently via `expand_micro()` into the v2.4 engine.
-* **Richer core language:** Adds `while`, `break`, `continue`, `assert`, array literals (`[1, 2, 3]`), bounds-checked indexing (`a[i]`), compound assignments (`+=`, `-=`, `*=`, `/=`, `%=`), exponentiation (`**`), and explicit CSV header flag `load("sales.csv", true)`.
-* **OpenMP hot-loop optimization:** Skips pure `map` stages during `reduce(count)` and emits native C arithmetic (`+`, `-`, `*`) inside parallel pure reductions (keeping the post-loop `isfinite(acc)` overflow guard `QYR-R102`).
-* **AI-first `--capabilities` manifest:** Now embeds `micro_frontend` grammar rules, CSV policy, and 5 copy-paste `examples` so an AI agent learns the language in a single command.
-* **Safety & verification CLI:** `--check` (no files written, no GCC call), `--audit` (plain-English Human Audit), `--emit ir` (deterministic typed JSON IR), `--bench` (reduction timings on `stderr`), explicit `--run`, and `--allow-unsafe` for `raw()`.
-* **Regression suite (`tests_qyr.py`):** **15 passed, 0 failed** covering CLI flags, core language, CSV/save, OpenMP timing, compile-time guards, runtime JSON guards (exit code `2`), and 3 ASCII micro suites.
-* **Python `< 3.12` compatibility:** Fixed backslash-in-f-string `SyntaxError`.
+* **v2.7.0 — Dictionaries & text splitting:** Added `dict` (`txt -> num` map with tracked realloc) and builtins `dict()`, `dict_set(d, k, v)`, `dict_get(d, k)`, `dict_has(d, k)`, `len(d)`, `split_get(s, sep, idx)`, `split_num(s, sep)`, plus runtime error `QYR-R122` with `hint`.
+* **v2.6.0 — Direct IR input & actionable runtime `hint`s:** Added `--input-ir` (and auto-detection for `.json`/`.qyir.json` files) via `load_ir_program()`, bypassing `Lexer`/`Parser` straight into semantic validation (`QYR-P010` on malformed IR). Added automatic JSON `hint`s inside `qyr_fail_at()` for `QYR-R101`, `QYR-R106`, `QYR-R107`, `QYR-R110`, `QYR-R112`, `QYR-R119`, `QYR-R120`, and `QYR-R121`.
+* **v2.5.0 — UTF-8 text I/O & growable numeric arrays:** Added `load_text`, `save_text`, `trim`, `contains`, `find`, `replace`, `slice` (`QYR-R119`/`QYR-R120`), and `push`/`pop` (`QYR-R121`).
+* **Regression suite (`tests_qyr.py`):** **17 passed, 0 failed** (verified on both Linux and Windows).
 
 ---
 
@@ -26,44 +23,24 @@
 
 Workload: `v = (i % 200) + 1` (`10,000,000` elements), filter `> 100`, map `* 1.1`, exact sum **`827750000`** and count **`5000000`**.
 
-### Version Parity (Linux, 2 CPU cores, median of 7 runs after warmup)
-
-| Version | Sum | Count | Total wall time |
+| Environment | Sum | Count | Total wall time |
 | --- | --- | --- | --- |
-| v1.5 (`qyr.py`, micro) | `5.833 ms` | `3.908 ms` | `52.27 ms` |
-| v2.3 (`a0_v2.3.py`, verbose) | `5.621 ms` | `3.789 ms` | `51.40 ms` |
-| **v2.4 (`qyr.py`, micro)** | `5.867 ms` | **`3.710 ms`** | **`51.33 ms`** |
-| **v2.4 (`qyr.py`, verbose)** | `5.819 ms` | `3.837 ms` | `52.34 ms` |
+| **Qyr v2.5.0** (Linux, 2 cores, median of 5 runs) | `8.585 ms` | `4.908 ms` | `57.96 ms` |
+| **Qyr v2.4.0** (Linux, 2 cores, median of 7 runs) | `5.867 ms` | `3.710 ms` | `51.33 ms` |
+| **Qyr v2.4.0** (Windows, 4 threads, `--bench --run`) | `12.071 ms` | `6.174 ms` | — |
+| C OpenMP (reference, Linux 2 cores, median of 3 runs) | `5.128 ms` | — | — |
+| NumPy 2.1.3 (Linux 2 cores, median of 3 runs) | `31.286 ms` | — | — |
+| Node.js V8 (1 thread, median of 3 runs) | `33.653 ms` | — | — |
+| Python 3 generator (baseline) | `193.163 ms` | — | — |
 
-### Verified Windows Run (4 threads, single run via `--bench --run`)
+---
 
-```text
-[Qyr sum: 12.071 ms | threads: 4]
-[Qyr count: 6.174 ms | threads: 4]
-827750000
-5000000
-```
+## Blind AI Evaluation Results
 
-### Cross-Language Reference (Linux, 2 CPU cores, median of 3 runs)
+Using **only** `python qyr.py --capabilities` in context (zero prior training examples):
 
-| Language | Time (median) | Speedup vs Python |
-| --- | --- | --- |
-| **Qyr v1.3** (2 threads) | **`5.053 ms`** | **38.2× faster** |
-| C OpenMP (2 threads) | `5.128 ms` | 37.7× faster |
-| NumPy 2.1.3 (C-ext) | `31.286 ms` | 6.2× faster |
-| Node.js (V8, 1 thread) | `33.653 ms` | 5.7× faster |
-| Python 3 (generator) | `193.163 ms` | Baseline (1.0×) |
-
-### Byte-Size Comparison (Filter `> 100`, Multiply `* 1.1`, Sum)
-
-| Language / Mode | Size |
-| --- | --- |
-| C (OpenMP) | `167 B` |
-| Rust (Rayon) | `103 B` |
-| Qyr v2.2 verbose | `48 B` |
-| Python (1 line) | `47 B` |
-| Qyr plain ASCII | `34 B` |
-| **Qyr ASCII micro** | **`22 B`** |
+* **Claude (`test_claude.txt`):** Prime detector up to 100 → **passed first try** (`Primes found: 25`).
+* **ChatGPT (`teste_chatgpt.txt`):** Monthly budget analyzer → **passed first try** (`Total: 2200`, `Remaining: 300`, `Average: 220`, `Highest: 850`, `Lowest: 35`, `>100: 5 / 1890`, `Projected +5%: 2310 / 190`, `STATUS: Budget is under control.`).
 
 ---
 
@@ -72,45 +49,26 @@ Workload: `v = (i % 200) + 1` (`10,000,000` elements), filter `> 100`, map `* 1.
 Requirements: **Python 3** and **GCC** (on Windows, e.g. WinLibs via `winget install -e --id BrechtSanders.WinLibs.POSIX.UCRT`).
 
 ```powershell
-# Run automated regression suite (15/15 checks)
+# Run automated regression suite (17/17 checks)
 python tests_qyr.py
 
-# Print self-describing JSON manifest for AI agents
-python qyr.py --capabilities
+# 1. Print self-describing JSON manifest for AI agents
+python qyr.py --capabilities > capabilities.json
 
-# Type-check only (no files written, no GCC call)
+# 2. Type-check only (no files written, no GCC call)
 python qyr.py program.qy --check
 
-# Print plain-English Human Audit
-python qyr.py program.qy --audit
+# 3. Emit typed IR JSON, or run IR JSON directly (bypassing lexer/parser)
+python qyr.py program.qy --emit ir
+python qyr.py build\program.qyir.json --run
 
-# Compile, benchmark, and execute natively
-python qyr.py micro_bench.qy --bench --run
+# 4. Print plain-English Human Audit
+python qyr.py program.qy --audit
 ```
 
 ---
 
-## Dual Syntax Cheat Sheet
-
-### 1. ASCII Micro (`auto-detected` when starting with `^{`, `v{`, or `$name`)
-
-```text
-^{
-v=seq(10000000)
-s=v|>(>100)*>(*1.1)+
-c=v|>(>100)*>(*1.1)cnt
-s->out
-c->out
-}
-```
-
-* **Blocks:** `^{ ... }` (high mode), `v{ mem(v) }` (low mode)
-* **Functions:** `$avg2(x, y){ ~(x + y) / 2 }`
-* **CSV:** `v=file("sales.csv")` (defaults to `skip_header=true`; override with `file("sales.csv", false)`)
-* **Control:** `?(r1>20){"BIG"->out}:{"SMALL"->out}`, `@(2){"OK"->out}`
-* **I/O:** `x->out`, `x->hdr`, `x->err`, `x->file("out.txt")`
-
-### 2. Verbose v2.4
+## Language Overview (v2.7.0)
 
 ```text
 let d = load("sales.csv", true);
@@ -121,8 +79,18 @@ print hi |> reduce(count);
 save hi |> reduce(sum) -> file("out.txt");
 ```
 
-* **Types:** `num`, `int`, `bool`, `txt`, `array` (`int` widens to `num`; `num` never implicitly narrows to `int`)
-* **Control flow:** `if / else if / else`, `repeat`, `while`, `break`, `continue`, `assert`
+```text
+let m = dict();
+dict_set(m, "apple", 3.5);
+dict_set(m, "banana", 2.0);
+print dict_has(m, "apple");
+print dict_get(m, "apple");
+print len(m);
+```
+
+* **Types:** `num`, `int`, `bool`, `txt`, `array` (growable via `push`/`pop`), `dict` (`txt -> num`).
+* **Text & CSV builtins:** `load_text`, `save_text`, `trim`, `contains`, `find`, `replace`, `slice`, `split_get(s, sep, idx)`, `split_num(s, sep)`.
+* **Control flow:** `if / else if / else`, `repeat`, `while`, `break`, `continue`, `assert`.
 * **CSV policy:** strict by default (`QYR-R112` on non-numeric header tokens); pass `true` to skip the first non-empty line.
 
 ---
@@ -131,8 +99,8 @@ save hi |> reduce(sum) -> file("out.txt");
 
 | File | Purpose |
 | --- | --- |
-| `qyr.py` | Single-file v2.4.0 compiler (dual frontend + C99/OpenMP backend) |
-| `tests_qyr.py` | Zero-dependency regression suite (`15 passed, 0 failed`) |
-| `SPEC.md` | Binding v2.4 language specification and invariants |
-| `ai_eval_v2.4.md` | 5-task blind AI evaluation playbook (tests first-try accuracy using `--capabilities` only) |
-| `RELEASE_NOTES_v2.4.md` | Release summary for GitHub tag `v2.4.0` |
+| `qyr.py` | Single-file v2.7.0 compiler (typed frontend + direct IR loader + C99/OpenMP backend) |
+| `tests_qyr.py` | Zero-dependency regression suite (`17 passed, 0 failed`) |
+| `SPEC.md` | Binding v2.7.0 language specification and invariants |
+| `ai_eval_v2.4.md` | 5-task blind AI evaluation playbook |
+| `RELEASE_NOTES_v2.4.md` | Release summary updated through `v2.7.0` |

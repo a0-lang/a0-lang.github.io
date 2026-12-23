@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Qyr v2.4 — a typed, compiled language designed for reliable AI authoring.
+"""Qyr v2.5 — a typed, compiled language designed for reliable AI authoring.
 
 Quick examples:
   fn square(x: num) -> num { return x * x; }
@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
-VERSION = "2.4.0"
+VERSION = "2.7.0"
 IR_VERSION = 2
 MAX_REPEAT = 100_000_000
 MAX_ARRAY = 100_000_000
@@ -59,16 +59,19 @@ class Token:
 
 RESERVED = frozenset({
     "fn", "let", "set", "return", "print", "emit", "if", "else", "repeat",
-    "while", "break", "continue", "assert", "array", "save", "low", "mem",
-    "raw", "load", "seq", "filter", "map", "reduce", "true", "false",
+    "while", "break", "continue", "assert", "array", "save", "save_text",
+    "low", "mem", "raw", "load", "load_text", "seq", "filter", "map", "reduce",
+    "true", "false",
 })
 NUMERIC = ("num", "int")
-TYPES = ("num", "int", "bool", "txt", "array")
+TYPES = ("num", "int", "bool", "txt", "array", "dict")
 REDUCERS = ("sum", "avg", "min", "max", "count")
 MATH_UNARY = ("abs", "sqrt", "floor", "ceil", "round", "sin", "cos", "tan", "log", "exp")
 MATH_BINARY = ("min", "max", "pow")
-SPECIAL_BUILTINS = ("len", "str", "num")
-BUILTINS = MATH_UNARY + MATH_BINARY + SPECIAL_BUILTINS
+SPECIAL_BUILTINS = (
+    "len", "str", "num", "trim", "contains", "find", "replace", "slice", "push", "pop", "dict", "dict_set", "dict_get", "dict_has", "split_get", "split_num"
+)
+BUILTINS = MATH_UNARY + MATH_BINARY + SPECIAL_BUILTINS + ("load_text",)
 PURE_MATH = frozenset(MATH_UNARY + MATH_BINARY)
 COMPOUND = {"+=": "+", "-=": "-", "*=": "*", "/=": "/", "%=": "%"}
 
@@ -428,6 +431,20 @@ class Parser:
                 self.expect(")")
                 self.accept(";")
                 return {"kind": "save", "value": value, "path": path}
+            if kw == "save_text":
+                self.take()
+                self.expect("(", "save_text expects one text expression in parentheses")
+                value = self.expr()
+                self.expect(")", "close save_text(...) with )")
+                self.expect("->", "save_text needs a file(...) destination")
+                self.expect("IDENT")
+                if self.t[self.i - 1].value != "file":
+                    raise QyrError("QYR-P003", "expected file(...) destination", t.line, t.col)
+                self.expect("(")
+                path = self.expect("STRING", "save_text paths must be string literals").value
+                self.expect(")")
+                self.accept(";")
+                return {"kind": "save_text", "value": value, "path": path}
             if kw == "low":
                 self.take()
                 return {"kind": "low", "body": self.block()}
@@ -452,7 +469,7 @@ class Parser:
             op_tok = self.take()
             return self._assignment_value(name, t, None if op_tok.kind == "=" else op_tok)
         raise QyrError("QYR-P004", f"unexpected statement starting with {t.value!r}", t.line, t.col,
-                      "use let, set, print, emit, if, while, repeat, fn, array, save, or low")
+                      "use let, set, print, emit, if, while, repeat, fn, array, save, save_text, or low")
 
     def statement(self):
         tok = self.cur()
@@ -529,6 +546,11 @@ class Parser:
                 return {"kind": "bool", "value": name == "true"}
             if self.accept("("):
                 args = self._arguments()
+                if name == "load_text":
+                    if len(args) != 1 or args[0]["kind"] != "string":
+                        raise QyrError("QYR-P009", "load_text expects one literal path",
+                                      tok.line, tok.col, 'for example: load_text("notes.txt")')
+                    return {"kind": "load_text", "path": args[0]["value"]}
                 if name == "load":
                     if len(args) not in (1, 2) or args[0]["kind"] != "string":
                         raise QyrError("QYR-P009", "load expects a literal path and an optional boolean",
@@ -584,7 +606,7 @@ class Semantic:
         funcs = [x for x in program["items"] if x["kind"] == "function"]
         for fn in funcs:
             name = fn["name"]
-            if name in self.functions or name in BUILTINS or name in ("seq", "load"):
+            if name in self.functions or name in BUILTINS or name in ("seq", "load", "load_text"):
                 raise locate(err("QYR-S009", f"function {name!r} is already defined"), fn)
             params = [p["name"] for p in fn["params"]]
             if len(params) != len(set(params)):
@@ -678,11 +700,15 @@ class Semantic:
         elif k == "set":
             self.need(s["value"], scope, self.lookup(scope, s["name"]), f"assignment to {s['name']!r}")
         elif k in ("print", "emit"):
-            if self.infer(s["value"], scope) == "array":
-                raise err("QYR-S011", "cannot print an array", "index it or reduce it first")
+            pt = self.infer(s["value"], scope)
+            if pt in ("array", "dict"):
+                raise err("QYR-S011", f"cannot print a {pt}", "index it, reduce it, or use dict_get()")
         elif k == "save":
             self.path(s["path"])
             self.need(s["value"], scope, "num", "save")
+        elif k == "save_text":
+            self.path(s["path"])
+            self.need(s["value"], scope, "txt", "save_text")
         elif k == "if":
             self.need(s["condition"], scope, "bool", "if condition")
             self.block(s["then"], scope)
@@ -822,6 +848,9 @@ class Semantic:
         if k == "load":
             self.path(e["path"])
             return "array"
+        if k == "load_text":
+            self.path(e["path"])
+            return "txt"
         if k == "call":
             name = e["name"]
             args = e["args"]
@@ -837,8 +866,8 @@ class Semantic:
                 if len(args) != 1:
                     raise err("QYR-S004", f"len expects 1 argument, got {len(args)}")
                 t = self.infer(args[0], scope)
-                if t not in ("txt", "array"):
-                    raise err("QYR-S003", f"len expects txt or array, got {t}")
+                if t not in ("txt", "array", "dict"):
+                    raise err("QYR-S003", f"len expects txt, array, or dict, got {t}")
                 return "int"
             if name == "str":
                 if len(args) != 1:
@@ -852,6 +881,82 @@ class Semantic:
                     raise err("QYR-S004", f"num expects 1 argument, got {len(args)}")
                 self.need(args[0], scope, "txt", "argument of num")
                 return "num"
+            if name == "trim":
+                if len(args) != 1:
+                    raise err("QYR-S004", f"trim expects 1 argument, got {len(args)}")
+                self.need(args[0], scope, "txt", "argument of trim")
+                return "txt"
+            if name in ("contains", "find"):
+                if len(args) != 2:
+                    raise err("QYR-S004", f"{name} expects 2 arguments, got {len(args)}")
+                self.need(args[0], scope, "txt", f"first argument of {name}")
+                self.need(args[1], scope, "txt", f"second argument of {name}")
+                return "bool" if name == "contains" else "int"
+            if name == "replace":
+                if len(args) != 3:
+                    raise err("QYR-S004", f"replace expects 3 arguments, got {len(args)}")
+                for i, arg in enumerate(args, 1):
+                    self.need(arg, scope, "txt", f"argument {i} of replace")
+                return "txt"
+            if name == "slice":
+                if len(args) != 3:
+                    raise err("QYR-S004", f"slice expects 3 arguments, got {len(args)}")
+                self.need(args[0], scope, "txt", "first argument of slice")
+                self.need(args[1], scope, "num", "slice start")
+                self.need(args[2], scope, "num", "slice end")
+                return "txt"
+            if name == "push":
+                if len(args) != 2:
+                    raise err("QYR-S004", f"push expects 2 arguments, got {len(args)}")
+                if self.infer(args[0], scope) != "array":
+                    raise err("QYR-S003", "first argument of push must be array")
+                self.need(args[1], scope, "num", "second argument of push")
+                return "array"
+            if name == "pop":
+                if len(args) != 1:
+                    raise err("QYR-S004", f"pop expects 1 argument, got {len(args)}")
+                if self.infer(args[0], scope) != "array":
+                    raise err("QYR-S003", "argument of pop must be array")
+                return "num"
+            if name == "dict":
+                if len(args) != 0:
+                    raise err("QYR-S004", f"dict expects 0 arguments, got {len(args)}")
+                return "dict"
+            if name == "dict_set":
+                if len(args) != 3:
+                    raise err("QYR-S004", f"dict_set expects 3 arguments, got {len(args)}")
+                if self.infer(args[0], scope) != "dict":
+                    raise err("QYR-S003", "first argument of dict_set must be dict")
+                self.need(args[1], scope, "txt", "dict_set key")
+                self.need(args[2], scope, "num", "dict_set value")
+                return "dict"
+            if name == "dict_get":
+                if len(args) != 2:
+                    raise err("QYR-S004", f"dict_get expects 2 arguments, got {len(args)}")
+                if self.infer(args[0], scope) != "dict":
+                    raise err("QYR-S003", "first argument of dict_get must be dict")
+                self.need(args[1], scope, "txt", "dict_get key")
+                return "num"
+            if name == "dict_has":
+                if len(args) != 2:
+                    raise err("QYR-S004", f"dict_has expects 2 arguments, got {len(args)}")
+                if self.infer(args[0], scope) != "dict":
+                    raise err("QYR-S003", "first argument of dict_has must be dict")
+                self.need(args[1], scope, "txt", "dict_has key")
+                return "bool"
+            if name == "split_get":
+                if len(args) != 3:
+                    raise err("QYR-S004", f"split_get expects 3 arguments, got {len(args)}")
+                self.need(args[0], scope, "txt", "split_get text")
+                self.need(args[1], scope, "txt", "split_get separator")
+                self.need(args[2], scope, "num", "split_get index")
+                return "txt"
+            if name == "split_num":
+                if len(args) != 2:
+                    raise err("QYR-S004", f"split_num expects 2 arguments, got {len(args)}")
+                self.need(args[0], scope, "txt", "split_num text")
+                self.need(args[1], scope, "txt", "split_num separator")
+                return "array"
             if name in self.functions:
                 fn = self.functions[name]
                 params, result = [p["type"] or "num" for p in fn["params"]], fn["return_type"] or "num"
@@ -912,10 +1017,10 @@ def c_string(s):
     return '"' + "".join(out) + '"'
 
 
-CTYPE = {"num": "double", "int": "long long", "bool": "int", "txt": "const char *", "array": "QyrArray *"}
+CTYPE = {"num": "double", "int": "long long", "bool": "int", "txt": "const char *", "array": "QyrArray *", "dict": "QyrDict *"}
 
 
-RUNTIME = r'''/* Qyr v2.4 runtime. Generated programs use this embedded, dependency-free runtime. */
+RUNTIME = r'''/* Qyr v2.5 runtime. Generated programs use this embedded, dependency-free runtime. */
 #ifndef _WIN32
 #define _POSIX_C_SOURCE 200809L
 #else
@@ -951,6 +1056,7 @@ RUNTIME = r'''/* Qyr v2.4 runtime. Generated programs use this embedded, depende
 typedef struct QyrArray {
     double *data;
     size_t len;
+    size_t cap;
 } QyrArray;
 
 typedef struct A0Allocation {
@@ -1066,6 +1172,22 @@ static A0_NORETURN void qyr_fail_at(int line, int col, const char *code,
         qyr_buf_puts(&b, ",\"detail\":");
         qyr_buf_json(&b, detail);
     }
+    {
+        const char *hint = NULL;
+        if (strcmp(code, "QYR-R101") == 0) hint = "check that divisor or modulo operand is non-zero before dividing";
+        else if (strcmp(code, "QYR-R106") == 0) hint = "use a whole-number index in 0 <= i < len(arr)";
+        else if (strcmp(code, "QYR-R107") == 0) hint = "check len(arr) > 0 before avg/min/max reduction";
+        else if (strcmp(code, "QYR-R110") == 0) hint = "verify the relative file path exists inside the working folder";
+        else if (strcmp(code, "QYR-R112") == 0) hint = "if the file has a header line, use load(\"path.csv\", true)";
+        else if (strcmp(code, "QYR-R119") == 0) hint = "ensure whole-number indices satisfy 0 <= start <= end <= code-point length";
+        else if (strcmp(code, "QYR-R120") == 0) hint = "save the input file as valid NUL-free UTF-8 text";
+        else if (strcmp(code, "QYR-R121") == 0) hint = "check len(arr) > 0 before calling pop(arr)";
+        else if (strcmp(code, "QYR-R122") == 0) hint = "check dict_has(d, key) before calling dict_get(d, key)";
+        if (hint) {
+            qyr_buf_puts(&b, ",\"hint\":");
+            qyr_buf_json(&b, hint);
+        }
+    }
     if (line > 0) {
         snprintf(tail, sizeof tail, ",\"line\":%d,\"column\":%d", line, col);
         qyr_buf_puts(&b, tail);
@@ -1097,13 +1219,29 @@ static void *qyr_alloc(size_t bytes) {
     return ptr;
 }
 
+static void *qyr_realloc_tracked(void *old_ptr, size_t bytes) {
+    A0Allocation *node;
+    void *grown;
+    for (node = qyr_heap; node; node = node->next) {
+        if (node->ptr == old_ptr) {
+            grown = realloc(old_ptr, bytes ? bytes : 1);
+            if (!grown) qyr_fail_at(0, 0, "QYR-R114", "out of memory", NULL);
+            node->ptr = grown;
+            return grown;
+        }
+    }
+    qyr_fail_at(0, 0, "QYR-R114", "array allocation tracking failed", NULL);
+    return NULL;
+}
+
 static QyrArray *qyr_new(size_t n) {
     QyrArray *a;
     if (n > (size_t)100000000u)
         qyr_fail_at(0, 0, "QYR-R105", "array size out of range", NULL);
     a = (QyrArray *)qyr_alloc(sizeof *a);
     a->len = n;
-    a->data = (double *)qyr_alloc((n ? n : 1) * sizeof(double));
+    a->cap = n ? n : 1;
+    a->data = (double *)qyr_alloc(a->cap * sizeof(double));
     return a;
 }
 
@@ -1259,6 +1397,30 @@ static QyrArray *qyr_list(size_t n, const double *items) {
     return a;
 }
 
+static QyrArray *qyr_push(QyrArray *a, double value, int line, int col) {
+    size_t next_cap;
+    if (!a) qyr_fail_at(line, col, "QYR-R105", "invalid array", NULL);
+    if (!isfinite(value)) qyr_fail_at(line, col, "QYR-R102", "cannot push a non-finite number", NULL);
+    if (a->len >= (size_t)100000000u)
+        qyr_fail_at(line, col, "QYR-R105", "array size out of range", NULL);
+    if (a->len == a->cap) {
+        if (a->cap == 0) next_cap = 4;
+        else if (a->cap > (size_t)50000000u) next_cap = (size_t)100000000u;
+        else next_cap = a->cap * 2;
+        if (next_cap > (size_t)100000000u) next_cap = (size_t)100000000u;
+        a->data = (double *)qyr_realloc_tracked(a->data, next_cap * sizeof(double));
+        a->cap = next_cap;
+    }
+    a->data[a->len++] = value;
+    return a;
+}
+
+static double qyr_pop(QyrArray *a, int line, int col) {
+    if (!a || a->len == 0)
+        qyr_fail_at(line, col, "QYR-R121", "cannot pop from an empty array", NULL);
+    return a->data[--a->len];
+}
+
 static double qyr_index(QyrArray *a, double key, int line, int col) {
     char detail[96];
     if (!isfinite(key) || key != floor(key))
@@ -1290,6 +1452,112 @@ static const char *qyr_concat(const char *a, const char *b, int line, int col) {
     if (lb) memcpy(out + la, b, lb);
     out[la + lb] = '\0';
     return out;
+}
+
+static int qyr_ascii_space(unsigned char c) {
+    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f';
+}
+
+static size_t qyr_utf8_count(const char *s) {
+    const unsigned char *p = (const unsigned char *)s;
+    size_t n = 0;
+    while (*p) {
+        if ((*p & 0xC0u) != 0x80u) ++n;
+        ++p;
+    }
+    return n;
+}
+
+static size_t qyr_utf8_count_bytes(const char *s, size_t bytes) {
+    const unsigned char *p = (const unsigned char *)s;
+    size_t i, n = 0;
+    for (i = 0; i < bytes; ++i) {
+        if ((p[i] & 0xC0u) != 0x80u) ++n;
+    }
+    return n;
+}
+
+static size_t qyr_utf8_offset(const char *s, size_t index) {
+    const unsigned char *p = (const unsigned char *)s;
+    size_t n = 0;
+    while (*p && n < index) {
+        if (*p < 0x80u) p += 1;
+        else if (*p < 0xE0u) p += 2;
+        else if (*p < 0xF0u) p += 3;
+        else p += 4;
+        ++n;
+    }
+    return (size_t)(p - (const unsigned char *)s);
+}
+
+static const char *qyr_trim(const char *s) {
+    const unsigned char *start = (const unsigned char *)s;
+    const unsigned char *end = start + strlen(s);
+    while (start < end && qyr_ascii_space(*start)) ++start;
+    while (end > start && qyr_ascii_space(end[-1])) --end;
+    return qyr_strdup_len((const char *)start, (size_t)(end - start));
+}
+
+static int qyr_contains(const char *s, const char *sub) {
+    return strstr(s, sub) != NULL;
+}
+
+static long long qyr_find(const char *s, const char *sub) {
+    const char *found;
+    if (!*sub) return 0;
+    found = strstr(s, sub);
+    if (!found) return -1;
+    return (long long)qyr_utf8_count_bytes(s, (size_t)(found - s));
+}
+
+static const char *qyr_replace(const char *s, const char *old_text, const char *new_text,
+                               int line, int col) {
+    size_t source_len = strlen(s), old_len = strlen(old_text), new_len = strlen(new_text);
+    size_t count = 0, result_len, delta, i;
+    const char *scan, *match;
+    char *out, *dst;
+    if (old_len == 0) return qyr_strdup_len(s, source_len);
+    scan = s;
+    while ((match = strstr(scan, old_text)) != NULL) {
+        ++count;
+        scan = match + old_len;
+    }
+    if (count == 0) return qyr_strdup_len(s, source_len);
+    if (new_len >= old_len) {
+        delta = new_len - old_len;
+        if (delta && count > ((size_t)A0_MAX_STRING - source_len) / delta)
+            qyr_fail_at(line, col, "QYR-R115", "replaced text is too large", NULL);
+        result_len = source_len + count * delta;
+    } else {
+        result_len = source_len - count * (old_len - new_len);
+    }
+    if (result_len > (size_t)A0_MAX_STRING)
+        qyr_fail_at(line, col, "QYR-R115", "replaced text is too large", NULL);
+    out = (char *)qyr_alloc(result_len + 1);
+    dst = out;
+    scan = s;
+    while ((match = strstr(scan, old_text)) != NULL) {
+        i = (size_t)(match - scan);
+        if (i) { memcpy(dst, scan, i); dst += i; }
+        if (new_len) { memcpy(dst, new_text, new_len); dst += new_len; }
+        scan = match + old_len;
+    }
+    i = strlen(scan);
+    if (i) { memcpy(dst, scan, i); dst += i; }
+    *dst = '\0';
+    return out;
+}
+
+static const char *qyr_slice(const char *s, double start, double end, int line, int col) {
+    size_t chars = qyr_utf8_count(s), first, last, byte_first, byte_last;
+    if (!isfinite(start) || !isfinite(end) || start != floor(start) || end != floor(end) ||
+        start < 0.0 || end < start || end > (double)chars)
+        qyr_fail_at(line, col, "QYR-R119", "slice bounds must be whole-number code-point indices with 0 <= start <= end <= text length", NULL);
+    first = (size_t)start;
+    last = (size_t)end;
+    byte_first = qyr_utf8_offset(s, first);
+    byte_last = qyr_utf8_offset(s, last);
+    return qyr_strdup_len(s + byte_first, byte_last - byte_first);
 }
 
 static const char *qyr_str_num(double v) {
@@ -1419,6 +1687,114 @@ static QyrArray *qyr_load(const char *path, int skip_header, int call_line, int 
     return a;
 }
 
+static int qyr_valid_utf8(const unsigned char *s, size_t n) {
+    size_t i = 0;
+    while (i < n) {
+        unsigned char a = s[i++];
+        if (a == 0) return 0;
+        if (a < 0x80u) continue;
+        if (a >= 0xC2u && a <= 0xDFu) {
+            if (i >= n || (s[i++] & 0xC0u) != 0x80u) return 0;
+        } else if (a == 0xE0u) {
+            if (i + 1 >= n || s[i] < 0xA0u || s[i] > 0xBFu ||
+                (s[i + 1] & 0xC0u) != 0x80u) return 0;
+            i += 2;
+        } else if ((a >= 0xE1u && a <= 0xECu) || (a >= 0xEEu && a <= 0xEFu)) {
+            if (i + 1 >= n || (s[i] & 0xC0u) != 0x80u ||
+                (s[i + 1] & 0xC0u) != 0x80u) return 0;
+            i += 2;
+        } else if (a == 0xEDu) {
+            if (i + 1 >= n || s[i] < 0x80u || s[i] > 0x9Fu ||
+                (s[i + 1] & 0xC0u) != 0x80u) return 0;
+            i += 2;
+        } else if (a == 0xF0u) {
+            if (i + 2 >= n || s[i] < 0x90u || s[i] > 0xBFu ||
+                (s[i + 1] & 0xC0u) != 0x80u || (s[i + 2] & 0xC0u) != 0x80u) return 0;
+            i += 3;
+        } else if (a >= 0xF1u && a <= 0xF3u) {
+            if (i + 2 >= n || (s[i] & 0xC0u) != 0x80u ||
+                (s[i + 1] & 0xC0u) != 0x80u || (s[i + 2] & 0xC0u) != 0x80u) return 0;
+            i += 3;
+        } else if (a == 0xF4u) {
+            if (i + 2 >= n || s[i] < 0x80u || s[i] > 0x8Fu ||
+                (s[i + 1] & 0xC0u) != 0x80u || (s[i + 2] & 0xC0u) != 0x80u) return 0;
+            i += 3;
+        } else {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static const char *qyr_load_text(const char *path, int line, int col) {
+    FILE *f = fopen(path, "rb");
+    size_t cap = 4096, n = 0, limit = (size_t)A0_MAX_STRING + 1;
+    char *data;
+    if (!f) qyr_fail_at(line, col, "QYR-R110", "cannot open text file", path);
+    if (cap > limit) cap = limit;
+    data = (char *)malloc(cap ? cap : 1);
+    if (!data) { fclose(f); qyr_fail_at(line, col, "QYR-R114", "out of memory", path); }
+    for (;;) {
+        size_t got;
+        if (n == cap) {
+            size_t next_cap = cap > limit / 2 ? limit : cap * 2;
+            char *grown;
+            if (next_cap <= cap) {
+                free(data);
+                fclose(f);
+                qyr_fail_at(line, col, "QYR-R115", "text file is too large", path);
+            }
+            grown = (char *)realloc(data, next_cap);
+            if (!grown) {
+                free(data);
+                fclose(f);
+                qyr_fail_at(line, col, "QYR-R114", "out of memory", path);
+            }
+            data = grown;
+            cap = next_cap;
+        }
+        got = fread(data + n, 1, cap - n, f);
+        n += got;
+        if (n > (size_t)A0_MAX_STRING) {
+            free(data);
+            fclose(f);
+            qyr_fail_at(line, col, "QYR-R115", "text file is too large", path);
+        }
+        if (got == 0) {
+            if (ferror(f)) {
+                free(data);
+                fclose(f);
+                qyr_fail_at(line, col, "QYR-R111", "cannot read text file", path);
+            }
+            break;
+        }
+        if (feof(f)) break;
+    }
+    if (fclose(f) != 0) {
+        free(data);
+        qyr_fail_at(line, col, "QYR-R111", "cannot close text file after reading", path);
+    }
+    if (!qyr_valid_utf8((const unsigned char *)data, n)) {
+        free(data);
+        qyr_fail_at(line, col, "QYR-R120", "text file must contain valid NUL-free UTF-8", path);
+    }
+    {
+        const char *result = qyr_strdup_len(data, n);
+        free(data);
+        return result;
+    }
+}
+
+static void qyr_save_text(const char *path, const char *value, int line, int col) {
+    FILE *f = fopen(path, "wb");
+    size_t n = strlen(value);
+    int bad;
+    if (!f) qyr_fail_at(line, col, "QYR-R113", "cannot open text file for writing", path);
+    bad = n && fwrite(value, 1, n, f) != n;
+    if (fclose(f) != 0 || bad)
+        qyr_fail_at(line, col, "QYR-R113", "cannot write text file", path);
+}
+
 static void qyr_save(const char *path, double value, int line, int col) {
     FILE *f;
     int bad;
@@ -1429,6 +1805,102 @@ static void qyr_save(const char *path, double value, int line, int col) {
     bad = fprintf(f, "%.17g\n", value) < 0;
     if (fclose(f) != 0 || bad)
         qyr_fail_at(line, col, "QYR-R113", "cannot write file", path);
+}
+
+typedef struct QyrDictEntry {
+    const char *key;
+    double val;
+} QyrDictEntry;
+
+typedef struct QyrDict {
+    QyrDictEntry *items;
+    size_t len;
+    size_t cap;
+} QyrDict;
+
+static QyrDict *qyr_dict_new(void) {
+    QyrDict *d = (QyrDict *)qyr_alloc(sizeof *d);
+    d->len = 0;
+    d->cap = 8;
+    d->items = (QyrDictEntry *)qyr_alloc(d->cap * sizeof(QyrDictEntry));
+    return d;
+}
+
+static QyrDict *qyr_dict_set(QyrDict *d, const char *key, double val, int line, int col) {
+    size_t i;
+    if (!isfinite(val))
+        qyr_fail_at(line, col, "QYR-R102", "dict value must be finite", NULL);
+    for (i = 0; i < d->len; ++i) {
+        if (strcmp(d->items[i].key, key) == 0) {
+            d->items[i].val = val;
+            return d;
+        }
+    }
+    if (d->len == d->cap) {
+        size_t next_cap = d->cap * 2;
+        d->items = (QyrDictEntry *)qyr_realloc_tracked(d->items, next_cap * sizeof(QyrDictEntry));
+        d->cap = next_cap;
+    }
+    d->items[d->len].key = qyr_strdup_len(key, strlen(key));
+    d->items[d->len].val = val;
+    d->len++;
+    return d;
+}
+
+static int qyr_dict_has(QyrDict *d, const char *key) {
+    size_t i;
+    for (i = 0; i < d->len; ++i) {
+        if (strcmp(d->items[i].key, key) == 0) return 1;
+    }
+    return 0;
+}
+
+static double qyr_dict_get(QyrDict *d, const char *key, int line, int col) {
+    size_t i;
+    for (i = 0; i < d->len; ++i) {
+        if (strcmp(d->items[i].key, key) == 0) return d->items[i].val;
+    }
+    qyr_fail_at(line, col, "QYR-R122", "dict key not found", key);
+    return 0.0;
+}
+
+static const char *qyr_split_get(const char *s, const char *sep, double index, int line, int col) {
+    size_t sep_len = strlen(sep), cur = 0, target;
+    const char *start = s, *found;
+    if (sep_len == 0)
+        qyr_fail_at(line, col, "QYR-R119", "split separator cannot be empty", NULL);
+    if (!isfinite(index) || index != floor(index) || index < 0.0)
+        qyr_fail_at(line, col, "QYR-R119", "split index must be a non-negative whole number", NULL);
+    target = (size_t)index;
+    while (cur < target) {
+        found = strstr(start, sep);
+        if (!found)
+            qyr_fail_at(line, col, "QYR-R119", "split index out of bounds", NULL);
+        start = found + sep_len;
+        ++cur;
+    }
+    found = strstr(start, sep);
+    if (!found) return qyr_strdup_len(start, strlen(start));
+    return qyr_strdup_len(start, (size_t)(found - start));
+}
+
+static QyrArray *qyr_split_num(const char *s, const char *sep, int line, int col) {
+    size_t sep_len = strlen(sep);
+    const char *start = s, *found;
+    QyrArray *out = qyr_new(0);
+    if (sep_len == 0)
+        qyr_fail_at(line, col, "QYR-R119", "split separator cannot be empty", NULL);
+    for (;;) {
+        const char *part;
+        size_t part_len;
+        found = strstr(start, sep);
+        part_len = found ? (size_t)(found - start) : strlen(start);
+        part = qyr_trim(qyr_strdup_len(start, part_len));
+        if (*part) qyr_push(out, qyr_to_num(part, line, col), line, col);
+        if (!found) break;
+        start = found + sep_len;
+    }
+    return out;
 }
 
 static void qyr_save_int(const char *path, long long value, int line, int col) {
@@ -1498,6 +1970,8 @@ class CBackend:
             return f"qyr_seq((double)({self.expr(e['count'])}), {line}, {col})"
         if k == "load":
             return f"qyr_load({self.path(e['path'])}, {1 if e.get('skip_header') else 0}, {line}, {col})"
+        if k == "load_text":
+            return f"qyr_load_text({self.path(e['path'])}, {line}, {col})"
         if k == "pipeline":
             return self.pipeline(e)
         raise err("QYR-C001", f"cannot emit expression {k}")
@@ -1565,7 +2039,7 @@ class CBackend:
         if name == "pow":
             return f"qyr_pow((double)({values[0]}), (double)({values[1]}), {line}, {col})"
         if name == "len":
-            if a_types[0] == "array":
+            if a_types[0] in ("array", "dict"):
                 return f"((long long)({values[0]})->len)"
             return f"((long long)strlen({values[0]}))"
         if name == "str":
@@ -1575,6 +2049,32 @@ class CBackend:
             return by_type[a_types[0]]
         if name == "num":
             return f"qyr_to_num({values[0]}, {line}, {col})"
+        if name == "trim":
+            return f"qyr_trim({values[0]})"
+        if name == "contains":
+            return f"qyr_contains({values[0]}, {values[1]})"
+        if name == "find":
+            return f"qyr_find({values[0]}, {values[1]})"
+        if name == "replace":
+            return f"qyr_replace({values[0]}, {values[1]}, {values[2]}, {line}, {col})"
+        if name == "slice":
+            return f"qyr_slice({values[0]}, (double)({values[1]}), (double)({values[2]}), {line}, {col})"
+        if name == "push":
+            return f"qyr_push({values[0]}, (double)({values[1]}), {line}, {col})"
+        if name == "pop":
+            return f"qyr_pop({values[0]}, {line}, {col})"
+        if name == "dict":
+            return "qyr_dict_new()"
+        if name == "dict_set":
+            return f"qyr_dict_set({values[0]}, {values[1]}, (double)({values[2]}), {line}, {col})"
+        if name == "dict_get":
+            return f"qyr_dict_get({values[0]}, {values[1]}, {line}, {col})"
+        if name == "dict_has":
+            return f"qyr_dict_has({values[0]}, {values[1]})"
+        if name == "split_get":
+            return f"qyr_split_get({values[0]}, {values[1]}, (double)({values[2]}), {line}, {col})"
+        if name == "split_num":
+            return f"qyr_split_num({values[0]}, {values[1]}, {line}, {col})"
         return f"qyr_fn_{name}({', '.join(values)})"
 
     def free_vars(self, node, out):
@@ -1761,9 +2261,12 @@ class CBackend:
             value = self.expr(s["value"])
             fn = "qyr_save_int" if self.types[id(s["value"])] == "int" else "qyr_save"
             o.append(f"{ind}{fn}({self.path(s['path'])}, {value}, {line}, {col});")
+        elif k == "save_text":
+            value = self.expr(s["value"])
+            o.append(f"{ind}qyr_save_text({self.path(s['path'])}, {value}, {line}, {col});")
         elif k == "mem":
             n = s["name"]
-            o.append(f'{ind}printf("[Qyr mem] {n}: %lu bytes\\n", (unsigned long)(sizeof(QyrArray) + v_{n}->len * sizeof(double)));')
+            o.append(f'{ind}printf("[Qyr mem] {n}: %lu bytes\\n", (unsigned long)(sizeof(QyrArray) + v_{n}->cap * sizeof(double)));')
         elif k == "raw":
             if not self.unsafe:
                 raise err("QYR-C005", "raw() requires compiler flag --allow-unsafe")
@@ -1788,7 +2291,7 @@ class CBackend:
             for s in f["body"]:
                 code += self.stmt(s)
             code += ['    qyr_fail_at(1, 1, "QYR-R117", "function reached its end without returning", NULL);',
-                     "    return " + {'txt': '""', 'array': 'NULL'}.get(f['return_type'] or 'num', '0') + ";", "}", ""]
+                     "    return " + {'txt': '""', 'array': 'NULL', 'dict': 'NULL'}.get(f['return_type'] or 'num', '0') + ";", "}", ""]
         main = ["int main(void) {", "#ifdef _WIN32", "    SetConsoleOutputCP(65001);", "#endif",
                 "    atexit(qyr_cleanup);"]
         for s in program["items"]:
@@ -1800,214 +2303,25 @@ class CBackend:
 
 
 
-# ============================================================
-# ASCII Micro Frontend (v1.x -> v2.4 typed/OpenMP engine)
-# Automatically activates when source starts with $name, ^{, or v{.
-# Keeps 22-byte AI-minimal syntax on top of the full v2.4 backend.
-# ============================================================
-
-def _is_micro_source(source: str) -> bool:
-    for line in source.lstrip("\ufeff").splitlines():
-        s = line.strip()
-        if not s or s.startswith("//") or s.startswith("#"):
-            continue
-        return s.startswith("^{") or s.startswith("v{") or (s.startswith("$") and len(s) > 1)
-    return False
-
-
-def _micro_tok(code: str):
-    out, i, n, line, col = [], 0, len(code), 1, 1
-    two = {"->", "|>", "*>", "==", "!=", ">=", "<="}
-    one = set("^{}(),=+-*/><?:@$~")
-    while i < n:
-        ch = code[i]
-        if ch == "\n":
-            i += 1; line += 1; col = 1; continue
-        if ch.isspace():
-            i += 1; col += 1; continue
-        if code[i:i+2] == "//":
-            while i < n and code[i] != "\n":
-                i += 1; col += 1
-            continue
-        if ch == '"':
-            li, ci, j, buf = line, col, i + 1, []
-            while j < n and code[j] != '"':
-                if code[j] == "\\" and j + 1 < n:
-                    buf.append("\\" + code[j + 1]); j += 2; col += 2; continue
-                buf.append(code[j]); j += 1; col += 1
-            if j >= n:
-                raise QyrError("QYR-L001", "unterminated string in micro source", li, ci)
-            out.append(("STR", '"' + "".join(buf) + '"', li, ci))
-            i = j + 1; col += 1; continue
-        if ch.isdigit():
-            li, ci, j = line, col, i
-            while j < n and (code[j].isdigit() or code[j] == "."):
-                j += 1; col += 1
-            out.append(("NUM", code[i:j], li, ci))
-            i = j; continue
-        if code[i:i+2] in two:
-            s2 = code[i:i+2]
-            out.append((s2, s2, line, col))
-            i += 2; col += 2; continue
-        if ch == "v" and i + 1 < n and code[i + 1] == "{":
-            out.append(("LOW", ch, line, col))
-            i += 1; col += 1; continue
-        if ch in one:
-            out.append((ch, ch, line, col))
-            i += 1; col += 1; continue
-        if ch.isalpha() or ch == "_":
-            li, ci, j = line, col, i
-            while j < n and (code[j].isalnum() or code[j] == "_"):
-                j += 1; col += 1
-            out.append(("ID", code[i:j], li, ci))
-            i = j; continue
-        raise QyrError("QYR-L003", f"unexpected micro symbol {ch!r}", line, col)
-    return out
-
-
-def expand_micro(source: str) -> str:
-    """Lower Qyr ASCII micro syntax directly to canonical Qyr v2.4 source."""
-    toks = _micro_tok(source)
-    n = len(toks)
-    declared = set()
-
-    def parse_expr_str(i):
-        parts = []
-        depth = 0
-        while i < n:
-            t, v, l, c = toks[i]
-            if t == "(":
-                depth += 1; parts.append("("); i += 1; continue
-            if t == ")":
-                if depth == 0:
-                    break
-                depth -= 1; parts.append(")"); i += 1; continue
-            if t in ("+", "-", "*", "/", ","):
-                parts.append(v); i += 1; continue
-            if t in ("NUM", "ID"):
-                # Stop before next statement if we're at depth 0 and previous wasn't an operator
-                if depth == 0 and parts and parts[-1] not in ("+", "-", "*", "/", "(", ","):
-                    break
-                parts.append(v); i += 1; continue
-            break
-        return " ".join(parts), i
-
-    def parse_cmds(i, mode="HIGH", local_scope=None):
-        scope = declared if local_scope is None else local_scope
-        out = []
-        while i < n and toks[i][0] != "}":
-            t, v, l, c = toks[i]
-            if t == "$":
-                raise QyrError("QYR-P004", "Functions ($name) must be declared outside ^{ } or v{ } blocks.", l, c, "Move $name(...){ ~... } above ^{ ... }.")
-            if t == "ID" and v == "mem" and i + 1 < n and toks[i + 1][0] == "(":
-                if mode != "LOW":
-                    raise QyrError("QYR-S015", "mem() is only allowed inside low { }.", l, c)
-                vn = toks[i + 2][1]
-                out.append(f"mem({vn});")
-                i += 4; continue
-            if t == "ID" and v == "raw" and i + 1 < n and toks[i + 1][0] == "(":
-                if mode != "LOW":
-                    raise QyrError("QYR-S015", "raw() is only allowed inside low { }.", l, c)
-                out.append(f"raw({toks[i + 2][1]});")
-                i += 4; continue
-            if t == "~":
-                expr, i = parse_expr_str(i + 1)
-                out.append(f"return {expr};")
-                continue
-            if t == "@":
-                cnt = toks[i + 2][1]
-                body, j = parse_cmds(i + 5, mode, scope)
-                out.append(f"repeat {cnt} {{ {' '.join(body)} }}")
-                i = j + 1; continue
-            if t == "?":
-                lhs, op, rhs = toks[i + 2][1], toks[i + 3][1], toks[i + 4][1]
-                then_b, j = parse_cmds(i + 7, mode, scope)
-                j += 1
-                else_b = []
-                if j < n and toks[j][0] == ":":
-                    else_b, j = parse_cmds(j + 2, mode, scope)
-                    j += 1
-                stmt = f"if {lhs} {op} {rhs} {{ {' '.join(then_b)} }}"
-                if else_b:
-                    stmt += f" else {{ {' '.join(else_b)} }}"
-                out.append(stmt)
-                i = j; continue
-            if t in ("STR", "ID") and i + 2 < n and toks[i + 1][0] == "->":
-                dest = toks[i + 2][1]
-                if dest == "file" and i + 5 < n and toks[i + 3][0] == "(":
-                    path = toks[i + 4][1]
-                    out.append(f"save {v} -> file({path});")
-                    i += 6; continue
-                if dest in ("out", "err", "hdr"):
-                    out.append(f"emit {v} -> {dest};")
-                    i += 3; continue
-            if t == "ID" and i + 1 < n and toks[i + 1][0] == "=":
-                name = v
-                kw = "set" if name in scope else "let"
-                scope.add(name)
-                if i + 2 < n and toks[i + 2][0] == "ID" and toks[i + 2][1] == "seq":
-                    out.append(f"{kw} {name} = seq({toks[i + 4][1]});")
-                    i += 6; continue
-                if i + 2 < n and toks[i + 2][0] == "ID" and toks[i + 2][1] == "file":
-                    if i + 7 < n and toks[i + 5][0] == "," and toks[i + 6][1] in ("true", "false"):
-                        out.append(f'{kw} {name} = load({toks[i + 4][1]}, {toks[i + 6][1]});')
-                        i += 8; continue
-                    out.append(f'{kw} {name} = load({toks[i + 4][1]}, true);')
-                    i += 6; continue
-                if i + 3 < n and toks[i + 2][0] == "ID" and toks[i + 3][0] == "|>":
-                    lst = toks[i + 2][1]
-                    j = i + 5  # after '('
-                    if j < n and toks[j][0] == "ID":
-                        j += 1
-                    fop, lim = toks[j][1], toks[j + 1][1]
-                    j += 5  # after ')*>('
-                    if j < n and toks[j][0] == "ID":
-                        j += 1
-                    mop, fat = toks[j][1], toks[j + 1][1]
-                    j += 3  # after ')'
-                    rmap = {"+": "sum", "avg": "avg", "max": "max", "min": "min", "cnt": "count"}
-                    red = rmap.get(toks[j][1], "sum")
-                    j += 1
-                    out.append(f"{kw} {name} = {lst} |> filter(x {fop} {lim}) |> map(x {mop} {fat}) |> reduce({red});")
-                    i = j; continue
-                expr, i = parse_expr_str(i + 2)
-                out.append(f"{kw} {name} = {expr};")
-                continue
-            raise QyrError("QYR-P004", f"invalid micro statement at {v!r}", l, c)
-        return out, i
-
-    result, i = [], 0
-    while i < n:
-        t, v, l, c = toks[i]
-        if t == "$":
-            fname = toks[i + 1][1]
-            j = i + 3
-            params = []
-            while toks[j][0] != ")":
-                if toks[j][0] == "ID":
-                    params.append(f"{toks[j][1]}: num")
-                j += 1
-            body, j = parse_cmds(j + 2, "HIGH", {p.split(":")[0] for p in params})
-            result.append(f"fn {fname}({', '.join(params)}) -> num {{ {' '.join(body)} }}")
-            i = j + 1; continue
-        if t in ("^", "LOW"):
-            mode = "HIGH" if t == "^" else "LOW"
-            body, j = parse_cmds(i + 2, mode)
-            if mode == "LOW":
-                result.append(f"low {{ {' '.join(body)} }}")
-            else:
-                result.extend(body)
-            i = j + 1; continue
-        raise QyrError("QYR-P004", f"expected $fn, ^{{ or v{{, got {v!r}", l, c)
-    return "\n".join(result) + "\n"
-
-
-def analyze(source, allow_unsafe=False):
-    """Parse and type-check only; no C is generated and nothing is executed."""
+def load_ir_program(source):
+    """Parse a qyr_ir JSON document (or raw program AST dict) into a checked-ready AST."""
     try:
-        if _is_micro_source(source):
-            source = expand_micro(source)
-        program = Parser(Lexer(source).tokens()).parse()
+        data = json.loads(source)
+    except json.JSONDecodeError as e:
+        raise QyrError("QYR-P010", f"invalid qyr_ir JSON: {e.msg}", e.lineno, e.colno,
+                       "provide a valid qyr_ir v2 JSON envelope with a program object")
+    if not isinstance(data, dict):
+        raise QyrError("QYR-P010", "qyr_ir input must be a JSON object")
+    program = data.get("program") if "qyr_ir" in data else data
+    if not isinstance(program, dict) or program.get("kind") != "program" or not isinstance(program.get("items"), list):
+        raise QyrError("QYR-P010", "qyr_ir program must have kind='program' and an items list")
+    return program
+
+
+def analyze(source, allow_unsafe=False, is_ir=False):
+    """Parse (or load qyr_ir JSON) and type-check only; no C is generated and nothing is executed."""
+    try:
+        program = load_ir_program(source) if is_ir else Parser(Lexer(source).tokens()).parse()
         semantic = Semantic(allow_unsafe=allow_unsafe)
         semantic.check(program)
         return program, semantic
@@ -2042,6 +2356,8 @@ def fmt_expr(e):
     if k == "load":
         args = ", ".join([json.dumps(e["path"]), "true"] if e.get("skip_header") else [json.dumps(e["path"])])
         return f"load({args})"
+    if k == "load_text":
+        return f"load_text({json.dumps(e['path'])})"
     if k == "pipeline":
         return f"{fmt_expr(e['input'])} |> {e['stage']}({', '.join(fmt_expr(a) for a in e['args'])})"
     return k
@@ -2062,7 +2378,9 @@ def human_audit(program):
             elif k == "emit":
                 lines.append(f"{pad}{idx}. Emit {fmt_expr(s['value'])} -> {s['dest']}")
             elif k == "save":
-                lines.append(f"{pad}{idx}. Save {fmt_expr(s['value'])} -> file {json.dumps(s['path'])}")
+                lines.append(f"{pad}{idx}. Save numeric value {fmt_expr(s['value'])} -> file {json.dumps(s['path'])}")
+            elif k == "save_text":
+                lines.append(f"{pad}{idx}. Save text {fmt_expr(s['value'])} -> file {json.dumps(s['path'])}")
             elif k == "return":
                 lines.append(f"{pad}{idx}. Return {fmt_expr(s['value'])}" if s["value"] else f"{pad}{idx}. Return")
             elif k == "mem":
@@ -2106,9 +2424,9 @@ def human_audit(program):
     return "\n".join(out)
 
 
-def compile_source(source, unsafe=False, bench=False):
-    """Analyze and lower Qyr source, returning `(annotated_ast, c_source)`."""
-    program, semantic = analyze(source, allow_unsafe=unsafe)
+def compile_source(source, unsafe=False, bench=False, is_ir=False):
+    """Analyze and lower Qyr source (or qyr_ir JSON), returning `(annotated_ast, c_source)`."""
+    program, semantic = analyze(source, allow_unsafe=unsafe, is_ir=is_ir)
     try:
         return program, CBackend(semantic.types, unsafe, bench).generate(program)
     except RecursionError:
@@ -2126,6 +2444,7 @@ def capabilities():
             "version": IR_VERSION,
             "fields": ["qyr_ir", "language", "version", "program"],
             "annotations": {"inferred_type": "Static type inferred by the checker"},
+            "direct_input": "pass a .qyir.json/.json file or --input-ir to bypass lexing/parsing completely",
         },
         "syntax": {
             "extension": ".qy",
@@ -2140,8 +2459,19 @@ def capabilities():
             "num": "finite IEEE-754 double; arithmetic is checked for non-finite results",
             "txt": "immutable UTF-8 text without NUL; + concatenates, comparisons are lexicographic byte order",
             "array": "dense numeric array with runtime-checked indexing",
+            "numeric_operators": {
+                "add_sub_mul": "int if both operands are int (checked 64-bit), else num",
+                "division": "always returns num (even int / int); checked for zero (QYR-R101)",
+                "power": "always returns num; right-associative (**)",
+                "modulo": "int % int -> int; otherwise num (checked for zero)",
+            },
         },
-        "statements": ["fn", "let", "set", "array", "print", "emit", "save", "if/else if/else",
+        "functions": {
+            "scope": "top-level only; explicit parameter and return type annotations required",
+            "returns": "every control-flow path must return a value",
+            "arrays": "dense numeric arrays passed as C pointers (QyrArray *); indexing returns num",
+        },
+        "statements": ["fn", "let", "set", "array", "print", "emit", "save", "save_text", "if/else if/else",
                        "repeat", "while", "break", "continue", "return", "assert", "low", "mem", "raw"],
         "expressions": ["number", "string", "bool", "variable", "call", "parentheses", "array literal",
                         "index", "unary -/!", "arithmetic + - * / % **", "comparison", "&& ||", "pipeline"],
@@ -2155,7 +2485,9 @@ def capabilities():
             "reducers": list(REDUCERS),
             "element_variable": "x",
             "capture": "outer variables are captured by value",
-            "parallel": "OpenMP is used only for pure reduction expressions and large inputs",
+            "parallel": "OpenMP is used only for pure reduction expressions with length >= 50000; pure map stages are skipped for reduce(count)",
+            "evaluation": "eager; fused into a single pass per pipeline expression",
+            "ordering": "filter and map stages execute left-to-right per element",
         },
         "sequence": {"constructor": "seq(n)", "pattern": "((index % 200) + 1)", "n": "whole number 0..100000000"},
         "builtins": {
@@ -2164,35 +2496,92 @@ def capabilities():
             "len": "len(txt) -> int byte length; len(array) -> int",
             "str": "str(txt|num|int|bool) -> txt; bool formats as 1 or 0",
             "num": "num(txt) -> num; strict finite decimal parse",
+            "load_text": {
+                "signature": "load_text(literal_path: txt) -> txt",
+                "behavior": "reads the complete text file as UTF-8 without adding or removing bytes",
+                "edge_cases": "empty file returns empty txt; invalid UTF-8 or embedded NUL fails with QYR-R120; files over 100000000 bytes fail with QYR-R115; open/read failures use QYR-R110/QYR-R111; path uses QYR-C008",
+                "example": 'let note = load_text("notes.txt");',
+            },
+            "trim": {
+                "signature": "trim(txt) -> txt",
+                "behavior": "returns a new txt without leading or trailing ASCII whitespace",
+                "edge_cases": "only ASCII space, tab, newline, carriage return, vertical tab, and form feed are trimmed; empty or all-whitespace input returns empty txt",
+                "example": 'let clean = trim("  hello  ");',
+            },
+            "contains": {
+                "signature": "contains(txt, sub: txt) -> bool",
+                "behavior": "tests for an exact UTF-8 substring match",
+                "edge_cases": "empty substring is always present; matching is case-sensitive",
+                "example": 'let has_word = contains("qyr language", "language");',
+            },
+            "find": {
+                "signature": "find(txt, sub: txt) -> int",
+                "behavior": "returns the zero-based Unicode code-point index of the first exact match",
+                "edge_cases": "returns -1 when absent; empty substring returns 0; matching is case-sensitive",
+                "example": 'let at = find("café", "é");',
+            },
+            "replace": {
+                "signature": "replace(txt, old: txt, new: txt) -> txt",
+                "behavior": "returns a new txt replacing all non-overlapping exact matches",
+                "edge_cases": "an empty old string leaves input unchanged; no match returns an unchanged copy; output over 100000000 bytes fails with QYR-R115",
+                "example": 'let revised = replace("red red", "red", "blue");',
+            },
+            "slice": {
+                "signature": "slice(txt, start: num|int, end: num|int) -> txt",
+                "behavior": "returns text between zero-based Unicode code-point indices; end is exclusive",
+                "edge_cases": "start/end must be whole numbers with 0 <= start <= end <= code-point length; otherwise runtime QYR-R119; empty range returns empty txt",
+                "example": 'let part = slice("Qyr 2.5", 0, 3);',
+            },
+            "push": {
+                "signature": "push(array, value: num|int) -> array",
+                "behavior": "appends to the same array in place, safely grows tracked capacity, and returns the same array reference",
+                "edge_cases": "maximum array length is 100000000; exceeding it fails with QYR-R105; pushed values must be finite numbers",
+                "example": 'let values = []; set values = push(values, 7);',
+            },
+            "pop": {
+                "signature": "pop(array) -> num",
+                "behavior": "removes and returns the final element without shrinking allocated capacity",
+                "edge_cases": "empty arrays fail at runtime with QYR-R121",
+                "example": 'let last = pop(values);',
+            },
+            "dict": "dict() -> empty txt->num map; len(d) returns entry count",
+            "dict_set": "dict_set(d, key: txt, val: num) -> d (inserts or updates in place)",
+            "dict_get": "dict_get(d, key: txt) -> num (runtime QYR-R122 with hint if key missing)",
+            "dict_has": "dict_has(d, key: txt) -> bool",
+            "split_get": "split_get(s: txt, sep: txt, index: num) -> txt (zero-based, QYR-R119 if out of bounds)",
+            "split_num": "split_num(s: txt, sep: txt) -> array (splits and parses trimmed tokens as num)",
             "reducers": "only valid as reduce(sum|avg|min|max|count)",
         },
         "file_io": {
             "load": 'load("relative/path.csv") or load("relative/path.csv", true)',
+            "load_text": 'load_text("relative/path.txt") -> txt',
+            "save_text": {
+                "syntax": 'save_text(txt_expression) -> file("relative/path.txt")',
+                "behavior": "overwrites the destination with the txt UTF-8 bytes exactly; no newline is appended",
+                "edge_cases": "the value must have type txt; path is a literal and uses QYR-C008; open/write failures use QYR-R113",
+                "example": 'save_text("hello") -> file("hello.txt");',
+            },
+            "text_path_policy": "load_text and save_text use the same QYR-C008 relative-path guard as load/save",
             "load_format": "finite decimal values separated by ASCII whitespace, comma or semicolon; strict, no silent skipping",
-            "skip_header": "verbose load() is strict (QYR-R112 on header); pass true to skip header. Micro file(path) defaults to skip_header=true (override with file(path, false))",
+            "skip_header": "second argument true skips the first non-empty line; without it, non-numeric headers fail strictly with QYR-R112",
+            "csv_limits": "numeric-only tokens; no quoted CSV fields, no multi-column string rows, malformed tokens fail with QYR-R112",
             "save": "save value -> file(\"relative/path.txt\") writes one number with %.17g and newline",
             "path_policy": "relative paths not containing '..' or ':' unless --allow-unsafe; lexical sandbox, not an OS sandbox",
         },
-        "micro_frontend": {
-            "auto_detect": "activates when source starts with '^{', 'v{', or '$name'",
-            "blocks": {"high": "^{ ... }", "low": "v{ mem(v) }"},
-            "function": "$avg2(x, y){ ~(x + y) / 2 }",
-            "pipeline": "s=v|>(>100)*>(*1.1)+   // ops: > < >= <= == != ; map: + - * / ; reduce: + avg max min cnt",
-            "control": {"if_else": '?(r1>20){"BIG"->out}:{"SMALL"->out}', "repeat": '@(2){"OK"->out}'},
-            "io": {"emit": "x->out | x->hdr | x->err", "save": 'x->file("out.txt")', "load": 'v=file("data.csv")'},
-        },
         "examples": {
-            "verbose_pipeline": "let v = seq(100000); print v |> filter(x > 100) |> map(x * 1.1) |> reduce(sum);",
-            "micro_pipeline": "^{v=seq(100000)\ns=v|>(>100)*>(*1.1)+\ns->out}",
+            "pipeline": "let v = seq(100000); print v |> filter(x > 100) |> map(x * 1.1) |> reduce(sum);",
             "function": "fn sq(n: int) -> int { return n * n; } print sq(5);",
             "csv_with_header": 'let d = load("sales.csv", true); print d |> filter(x >= 100) |> reduce(sum);',
             "control_and_assert": 'let i = 0; while i < 3 { i += 1; } assert i == 3, "bad count"; print i;',
+            "set_and_types": "let n: int = 2; let x: num = 0; set x = n / 4; print x;",
+            "array_and_emit": 'let a = [10, 20, 30]; emit a[1] -> out; emit "done" -> err;',
+            "text_and_arrays": 'let text = trim(load_text("notes.txt")); let words = replace(text, "Qyr", "Qyr 2.5"); save_text(words) -> file("clean.txt"); let values = []; set values = push(values, 7); print pop(values);',
         },
         "limits": {"repeat_count": MAX_REPEAT, "seq_and_array_length": MAX_ARRAY,
                    "string_bytes": MAX_STRING, "max_values_per_load": MAX_ARRAY},
         "diagnostics": {
             "compiler": "one JSON object on stderr: error, message, line, column, hint",
-            "runtime": "one JSON object on stderr: error, kind, message, optional detail, line, column; exit code 2",
+            "runtime": "one JSON object on stderr: error, kind, message, optional detail, optional hint, line, column; exit code 2",
             "prefixes": ["QYR-L lexer", "QYR-P parser", "QYR-S semantic", "QYR-C backend", "QYR-B build", "QYR-R runtime/build execution", "QYR-IO host I/O"],
             "runtime_codes": {
                 "QYR-R101": "division or modulo by zero",
@@ -2212,6 +2601,10 @@ def capabilities():
                 "QYR-R116": "assertion failed",
                 "QYR-R117": "function reached its end without returning",
                 "QYR-R118": "data file has too many values",
+                "QYR-R119": "invalid text slice bounds or non-integer text index",
+                "QYR-R120": "text file is not valid NUL-free UTF-8",
+                "QYR-R121": "pop from an empty array",
+                "QYR-R122": "dict key not found",
             },
         },
         "cli": {
@@ -2224,7 +2617,8 @@ def capabilities():
         "safety": {
             "raw_c": "only inside low { ... } and only with --allow-unsafe",
             "file_paths": "lexically restricted to relative paths unless --allow-unsafe",
-            "arrays": "bounds and whole-number indices checked at runtime",
+            "arrays": "bounds and whole-number indices checked at runtime; push grows storage with tracked realloc and pop rejects empty arrays",
+            "text": "text file input is validated as NUL-free UTF-8; text slice/find indices count Unicode code points; trim removes ASCII whitespace",
             "argv": "no command-line arguments are passed to Qyr programs",
             "runtime_error_output": "stderr JSON; exit 2",
         },
@@ -2256,6 +2650,7 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true", help="typecheck only; do not write files or invoke a C compiler")
     ap.add_argument("--quiet", action="store_true", help="suppress compiler status notices")
     ap.add_argument("--bench", action="store_true", help="print OpenMP reduction timing to stderr")
+    ap.add_argument("--input-ir", action="store_true", help="read source as qyr_ir JSON directly (auto-enabled for .json files)")
     ap.add_argument("--timeout", type=_positive_timeout, default=10.0, help="seconds allowed for --run")
     args = ap.parse_args(argv)
     if args.capabilities:
@@ -2269,8 +2664,9 @@ def main(argv=None):
         ap.error("--run needs C output and cannot be combined with --audit or --check")
     try:
         source = args.source.read_text(encoding="utf-8-sig")
+        is_ir = args.input_ir or args.source.suffix.lower() == ".json"
         if args.audit or args.check:
-            program, _ = analyze(source, allow_unsafe=args.allow_unsafe)
+            program, _ = analyze(source, allow_unsafe=args.allow_unsafe, is_ir=is_ir)
             if args.audit:
                 print("=== Qyr HUMAN AUDIT ===")
                 print(human_audit(program))
@@ -2278,10 +2674,10 @@ def main(argv=None):
                 print(json.dumps({"ok": True, "language": "Qyr", "version": VERSION}, ensure_ascii=False))
             return 0
         if args.emit == "ir":
-            program, _ = analyze(source, allow_unsafe=args.allow_unsafe)
+            program, _ = analyze(source, allow_unsafe=args.allow_unsafe, is_ir=is_ir)
             c_code = None
         else:
-            program, c_code = compile_source(source, args.allow_unsafe, args.bench)
+            program, c_code = compile_source(source, args.allow_unsafe, args.bench, is_ir=is_ir)
         args.output.mkdir(parents=True, exist_ok=True)
         if args.emit in ("ir", "both"):
             ir_path = args.output / "program.qyir.json"

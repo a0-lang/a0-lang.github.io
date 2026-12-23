@@ -1,4 +1,4 @@
-"""Automated regression suite for Qyr (.qy) v2.4 (verbose + ASCII micro).
+"""Automated regression suite for Qyr (.qy) v2.4 (canonical single syntax).
 
 Run from the repository root (with qyr.py or qyr.py):
     python tests_qyr.py
@@ -75,7 +75,7 @@ def main():
                 cap = json.loads(rc.stdout)
             except json.JSONDecodeError:
                 cap = None
-        check("CLI --capabilities returns valid v2.4 JSON manifest", isinstance(cap, dict) and cap.get("version") == "2.4.0", rc.stdout[:200])
+        check("CLI --capabilities returns valid v2.7 JSON manifest", isinstance(cap, dict) and cap.get("version") == "2.7.0", rc.stdout[:200])
 
         # 2. --check (no files written)
         r = run_qyr(work, "check.qy", "let x = 2 ** 3; print x;", "--check")
@@ -155,72 +155,61 @@ def main():
         check_error(work, "Runtime QYR-R112 (strict CSV header without flag)", 'let d = load("sales.csv");', "QYR-R112", 2, "--run", "-o", "b_r112")
         check_error(work, "Runtime QYR-R116 (assertion failed)", 'assert false, "boom";', "QYR-R116", 2, "--run", "-o", "b_r116")
 
-        # 9. ASCII micro frontend: OpenMP benchmark pipeline
-        r = run_qyr(
-            work,
-            "micro_bench.qy",
-            "^{v=seq(200000)\ns=v|>(>100)*(*1.1)+\nc=v|>(>100)*(*1.1)cnt\ns->out\nc->out}",
-            "--bench", "--run", "-o", "b_mbench",
-        )
-        lines = r.stdout.strip().splitlines()
-        check(
-            "ASCII micro OpenMP pipeline (--bench)",
-            r.returncode == 0 and lines == ["16555000", "100000"] and "[Qyr sum:" in r.stderr and "[Qyr count:" in r.stderr,
-            f"lines={lines} stderr={r.stderr!r}",
-        )
 
-        # 10. ASCII micro frontend: CSV + comparison/map operators + ->file
-        r = run_qyr(
-            work,
-            "micro_csv.qy",
-            """^{
-v=file("sales.csv")
-a=v|>(>=100)*(+10)+
-b=v|>(<=100)*(-5)+
-c=v|(==100)*(*0.5)+
-d=v|(!=100)*(/2)cnt
-a->out
-b->out
-c->out
-d->out
-a->file("m_out.txt")
-}""".replace("|(", "|>("),
-            "--run", "-o", "b_mcsv",
-        )
-        lines = r.stdout.strip().splitlines()
-        saved = (work / "m_out.txt").read_text(encoding="utf-8").strip() if (work / "m_out.txt").exists() else ""
-        check(
-            "ASCII micro CSV + filter/map ops + ->file",
-            r.returncode == 0 and lines == ["450", "215", "50", "4"] and saved == "450",
-            f"lines={lines} saved={saved!r} stderr={r.stderr!r}",
-        )
+        # 9. Direct qyr_ir JSON input (bypasses lexer/parser)
+        r_ir = run_qyr(work, "src_for_ir.qy", "let x = 21; print x * 2;", "--emit", "ir", "-o", "b_ir_out")
+        ir_file = work / "b_ir_out" / "program.qyir.json"
+        if ir_file.exists():
+            r_run_ir = subprocess.run(
+                [sys.executable, str(COMPILER), str(ir_file), "--run", "-o", "b_ir_run"],
+                cwd=work, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            )
+            check("Direct qyr_ir JSON input compiles and runs", r_run_ir.returncode == 0 and r_run_ir.stdout.strip() == "42", f"rc={r_run_ir.returncode} out={r_run_ir.stdout!r} err={r_run_ir.stderr!r}")
+        else:
+            check("Direct qyr_ir JSON input compiles and runs", False, f"IR file missing: {r_ir.stderr}")
 
-        # 11. ASCII micro frontend: $fn + math expr + ?/: + @(N) + v{mem(v)}
-        r = run_qyr(
+        # 10. Runtime JSON hint for AI self-correction (QYR-R112)
+        r_h = run_qyr(work, "hint_r112.qy", 'let d = load("sales.csv");', "--run", "-o", "b_hint")
+        payload_h = parse_json_line(r_h.stderr)
+        check("Runtime QYR-R112 includes actionable hint", r_h.returncode == 2 and isinstance(payload_h, dict) and "hint" in payload_h and "true" in payload_h["hint"], r_h.stderr.strip())
+
+
+        # 11. dict (txt -> num) & len/has/get/set
+        r_d = run_qyr(
             work,
-            "micro_fn.qy",
-            """$avg2(x, y){ ~(x + y) / 2 }
-^{
-v=seq(12)
-a=10
-b=5
-r1=(a+b)*2
-r2=-b+avg2(a, 20)
-r1->out
-r2->out
-?(r1>20){"BIG"->out}:{"SMALL"->out}
-@(2){"OK"->out}
-}
-v{mem(v)}""",
-            "--run", "-o", "b_mfn",
+            "dict_test.qy",
+            """
+            let d = dict();
+            set d = dict_set(d, "apple", 10);
+            set d = dict_set(d, "banana", 25);
+            set d = dict_set(d, "apple", 15);
+            assert dict_has(d, "apple"), "missing apple";
+            assert !dict_has(d, "pear"), "unexpected pear";
+            assert len(d) == 2, "expected 2 keys";
+            print dict_get(d, "apple");
+            print dict_get(d, "banana");
+            """,
+            "--run", "-o", "b_dict",
         )
-        lines = r.stdout.strip().splitlines()
-        # Verify key output lines (mem line is emitted by low mode)
-        check(
-            "ASCII micro $fn + math + ternary + @(N) + v{mem}",
-            r.returncode == 0 and "30" in lines and "10" in lines and "BIG" in lines and lines.count("OK") == 2,
-            f"lines={lines} stderr={r.stderr!r}",
+        check("dict (dict_set, dict_get, dict_has, len)", r_d.returncode == 0 and r_d.stdout.strip().splitlines() == ["15", "25"], f"out={r_d.stdout!r} err={r_d.stderr!r}")
+
+        # 12. split_get & split_num
+        r_s = run_qyr(
+            work,
+            "split_test.qy",
+            """
+            print split_get("a,b,c", ",", 1);
+            let nums = split_num("10, 20, 30", ",");
+            print nums |> reduce(sum);
+            """,
+            "--run", "-o", "b_split",
         )
+        check("split_get & split_num", r_s.returncode == 0 and r_s.stdout.strip().splitlines() == ["b", "60"], f"out={r_s.stdout!r} err={r_s.stderr!r}")
+
+        # 13. Runtime QYR-R122 (missing dict key with hint)
+        r_m = run_qyr(work, "dict_miss.qy", 'let d = dict(); print dict_get(d, "nope");', "--run", "-o", "b_dmiss")
+        pm = parse_json_line(r_m.stderr)
+        check("Runtime QYR-R122 missing dict key includes hint", r_m.returncode == 2 and isinstance(pm, dict) and pm.get("error") == "QYR-R122" and "dict_has" in pm.get("hint", ""), r_m.stderr.strip())
 
     print(f"\nSummary: {PASS} passed, {FAIL} failed")
     raise SystemExit(1 if FAIL else 0)
