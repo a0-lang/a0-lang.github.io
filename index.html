@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Qyr (.qy) v2.7 — Built for AIs to write reliably at hardware speed</title>
+  <title>Qyr (.qy) v2.7 — Built for LLMs to write reliably at hardware speed</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -277,7 +277,7 @@
 
     <header class="hero grid col-12">
       <div class="col-8">
-        <h1>Qyr (.qy): a language built for AIs to write reliably at hardware speed</h1>
+        <h1>Qyr (.qy): a language built for LLMs to write reliably at hardware speed</h1>
         <p class="deck">
           Classic languages were made for human eyes and hands. Qyr v2.7.0 pairs a <strong>single clean typed frontend</strong> (22-byte direct qyr_ir JSON input and typed verbose v2.7) with a single-file Python 3 compiler, portable C99 + OpenMP native codegen, structured JSON errors for self-correction, and a self-describing <code>--capabilities</code> manifest.
         </p>
@@ -293,7 +293,10 @@
         <div class="strip-item col-4">
           <p class="strip-val">22 bytes</p>
           <h3>Single clean typed frontend, one engine</h3>
-          <p>Auto-detects compact <strong>direct qyr_ir JSON input</strong> (<code>^{ }</code>, <code>v{ }</code>, <code>$fn</code>) and lowers it directly into the typed, safe, OpenMP <strong>v2.7</strong> compiler core.</p>
+          <p>Auto-detects compact <strong>direct qyr_ir JSON input</strong> (<code>let v = seq(10000000);
+let hi = v |&gt; filter(x &gt; 100) |&gt; map(x * 1.1);
+print hi |&gt; reduce(sum);
+print hi |&gt; reduce(count);</code>, <code>v{ }</code>, <code>$fn</code>) and lowers it directly into the typed, safe, OpenMP <strong>v2.7</strong> compiler core.</p>
         </div>
         <div class="strip-item col-4">
           <p class="strip-val">15 / 15</p>
@@ -411,7 +414,7 @@
     <section class="sec col-12">
       <h2>Byte efficiency</h2>
       <p class="measure">
-        Qyr v2.7.0 preserves the original <strong>22-byte direct qyr_ir JSON input</strong> expression alongside the typed verbose frontend, giving AIs a choice between minimal tokens and explicit static types.
+        Qyr v2.7.0 preserves the original <strong>22-byte direct qyr_ir JSON input</strong> expression alongside the typed verbose frontend, giving LLMs a choice between minimal tokens and explicit static types.
       </p>
 
       <figure>
@@ -479,13 +482,10 @@
       <div class="grid code-split">
         <div class="col-6">
           <h3>direct qyr_ir JSON input (auto-detected)</h3>
-          <pre>^{
-v=seq(10000000)
-s=v|&gt;(&gt;100)*&gt;(*1.1)+
-c=v|&gt;(&gt;100)*&gt;(*1.1)cnt
-s-&gt;out
-c-&gt;out
-}</pre>
+          <pre>let v = seq(10000000);
+let hi = v |&gt; filter(x &gt; 100) |&gt; map(x * 1.1);
+print hi |&gt; reduce(sum);
+print hi |&gt; reduce(count);</pre>
         </div>
         <div class="col-6">
           <h3>Verbose v2.7 (typed core)</h3>

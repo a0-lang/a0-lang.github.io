@@ -1,6 +1,6 @@
 # Qyr (`.qy`) — v2.7.0
 
-**A compiled programming language built for AIs to write reliably at hardware speed — and for humans to audit effortlessly.**
+**A compiled programming language built for LLMs to write reliably at hardware speed — and for humans to audit effortlessly.**
 
 **Qyr** combines a **single-file, zero-dependency Python 3 compiler** (`qyr.py`), portable **C99 + OpenMP** native code generation (`-O3 -march=native -fopenmp`), **direct `qyr_ir` JSON input** (`--input-ir`), **structured JSON runtime diagnostics with actionable `hint`s**, a **self-describing `--capabilities` manifest**, and a **plain-English Human Audit** (`--audit`).
 
@@ -25,7 +25,8 @@ Workload: `v = (i % 200) + 1` (`10,000,000` elements), filter `> 100`, map `* 1.
 
 | Environment | Sum | Count | Total wall time |
 | --- | --- | --- | --- |
-| **Qyr v2.5.0** (Linux, 2 cores, median of 5 runs) | `8.585 ms` | `4.908 ms` | `57.96 ms` |
+| **Qyr v2.7.0** (Linux, 2 cores, median of 5 runs, materialized pipeline) | **`3.372 ms`** | **`0.006 ms`** | — |
+| Qyr v2.5.0 (historical, Linux, 2 cores, median of 5 runs) | `8.585 ms` | `4.908 ms` | `57.96 ms` |
 | **Qyr v2.4.0** (Linux, 2 cores, median of 7 runs) | `5.867 ms` | `3.710 ms` | `51.33 ms` |
 | **Qyr v2.4.0** (Windows, 4 threads, `--bench --run`) | `12.071 ms` | `6.174 ms` | — |
 | C OpenMP (reference, Linux 2 cores, median of 3 runs) | `5.128 ms` | — | — |
@@ -37,7 +38,7 @@ Workload: `v = (i % 200) + 1` (`10,000,000` elements), filter `> 100`, map `* 1.
 
 ## Blind AI Evaluation Results
 
-Using **only** `python qyr.py --capabilities` in context (zero prior training examples):
+Historical blind evaluation run on **v2.4** using **only** `python qyr.py --capabilities` in context (zero prior training examples):
 
 * **Claude (`test_claude.txt`):** Prime detector up to 100 → **passed first try** (`Primes found: 25`).
 * **ChatGPT (`teste_chatgpt.txt`):** Monthly budget analyzer → **passed first try** (`Total: 2200`, `Remaining: 300`, `Average: 220`, `Highest: 850`, `Lowest: 35`, `>100: 5 / 1890`, `Projected +5%: 2310 / 190`, `STATUS: Budget is under control.`).
@@ -102,4 +103,5 @@ print len(m);
 | `qyr.py` | Single-file v2.7.0 compiler (typed frontend + direct IR loader + C99/OpenMP backend) |
 | `tests_qyr.py` | Zero-dependency regression suite (`17 passed, 0 failed`) |
 | `SPEC.md` | Binding v2.7.0 language specification and invariants |
-| `release_notes.md` | Release summary updated through `v2.7.0` |
+| `ai_eval_v2.4.md` | 5-task blind AI evaluation playbook |
+| `RELEASE_NOTES_v2.4.md` | Release summary updated through `v2.7.0` |
