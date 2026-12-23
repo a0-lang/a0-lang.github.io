@@ -28,7 +28,9 @@ Workload: `v = (i % 200) + 1` (`10,000,000` elements), filter `> 100`, map `* 1.
 | **Qyr v2.7.0** (Linux, 2 cores, median of 5 runs, fused pipeline) | **`7.275 ms`** | **`4.652 ms`** | — |
 | Qyr v2.5.0 (historical, Linux, 2 cores, median of 5 runs) | `8.585 ms` | `4.908 ms` | `57.96 ms` |
 | **Qyr v2.4.0** (Linux, 2 cores, median of 7 runs) | `5.867 ms` | `3.710 ms` | `51.33 ms` |
-| **Qyr v2.4.0** (Windows, 4 threads, `--bench --run`) | `12.071 ms` | `6.174 ms` | — |
+| **Qyr v2.7.0** (Windows, 4 threads OpenMP, mean of 6 runs / median) | **`10.647 ms`** (`11.310 ms`) | **`6.080 ms`** (`5.944 ms`) | `n/a` |
+| Rust (`-O -C target-cpu=native`, Windows, 1 thread default iterator, mean) | `14.431 ms` | `8.923 ms` | `n/a` |
+| Qyr v2.4.0 (historical, Windows, 4 threads, single run) | `12.071 ms` | `6.174 ms` | `n/a` |
 | C OpenMP (reference, Linux 2 cores, median of 3 runs) | `5.128 ms` | — | — |
 | NumPy 2.1.3 (Linux 2 cores, median of 3 runs) | `31.286 ms` | — | — |
 | Node.js V8 (1 thread, median of 3 runs) | `33.653 ms` | — | — |
